@@ -57,7 +57,39 @@ return plan}if(k.length)return "J'ai retrouvé ces éléments dans MARVIN BRAIN 
 async function askRemote(question,found){if(!data.endpoint)return null;let r=await fetch(data.endpoint.replace(/\/+$/,"")+"/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+$("gatewayToken").value.trim()},body:JSON.stringify({message:question,context:found.map(x=>({type:x.kind,title:x.title,content:x.body}))})});let j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||("Serveur IA : HTTP "+r.status));if(typeof j.reply!=="string")throw Error(j.error||"Réponse serveur invalide : champ reply absent.");return j.reply}
 $("send").onclick=async()=>{let q=$("chatInput").value.trim();if(!q)return;data.messages.push({role:"user",text:q});$("chatStatus").textContent="MARVIN réfléchit…";await save();let found=retrieve(q),answer;try{let remote=await askRemote(q,found);if(remote){answer=remote;$("chatStatus").textContent="Réponse du moteur IA distant."}else{$("chatStatus").textContent="Mode local autonome : mémoire et outils intégrés.";answer=localAnswer(q,found)}}catch(e){$("chatStatus").textContent="Serveur indisponible : réponse locale utilisée.";answer=localAnswer(q,found)}data.messages.push({role:"bot",text:answer});$("chatInput").value="";await save()};
 
-$("runCouncil").onclick=async()=>{let b=$("runCouncil");b.disabled=true;$("agentMessage").textContent="Les agents travaillent ensemble…";$("councilResult").textContent="Analyse, critique croisée et synthèse en cours.";try{let mission=data.projects.filter(x=>x.status!=="Terminé").slice(0,5).map(x=>({title:x.title,goal:x.body,status:x.status}));let result=await runAgentCouncil({goal:"Améliorer MARVIN AI MAX de manière utile, sûre et réaliste.",projects:mission,memories:data.memories.slice(0,5).map(x=>({title:x.title,body:x.body})),recentMissions:data.agents.slice(0,5).map(x=>({title:x.title,status:x.status}))});data.agents.unshift(rec("Conseil multi-agents — "+new Date().toLocaleString("fr-FR"),result.report,{status:"À examiner",roles:result.roles}));await save();$("councilResult").textContent=result.report;$("agentMessage").textContent="Cycle terminé : "+result.roles+" rôles ont contribué. Les décisions restent à valider."}catch(e){$("agentMessage").textContent=e.message||"Cycle impossible.";$("councilResult").textContent="Vérifie la configuration du serveur IA."}finally{b.disabled=false}};
+function localCouncilReport(){
+ const knowledge=Array.isArray(data.knowledge)?data.knowledge:[],projects=Array.isArray(data.projects)?data.projects:[],missions=Array.isArray(data.agents)?data.agents:[];
+ const sources=[...new Map(knowledge.filter(x=>x.url).map(x=>[x.url,x])).values()];
+ const active=projects.filter(x=>x.status!=="Terminé");
+ const missing=knowledge.filter(x=>!x.title||!x.text||!x.url).length;
+ const repeated=knowledge.length-sources.length;
+ const topicCounts={};for(const x of knowledge)if(x.topic)topicCounts[x.topic]=(topicCounts[x.topic]||0)+1;
+ const topTopics=Object.entries(topicCounts).sort((a,b)=>b[1]-a[1]).slice(0,5);
+ const roles=[
+  {name:"Agent documentaliste",detail:knowledge.length?knowledge.length+" fragments et "+sources.length+" URL de source distinctes sont disponibles.": "La bibliothèque est vide : commence par collecter des sources sur un sujet précis."},
+  {name:"Agent chef de projet",detail:active.length?active.length+" projet(s) non terminés : "+active.slice(0,3).map(x=>x.title).join(", ")+".":"Aucun projet actif n'est enregistré."},
+  {name:"Agent qualité",detail:"Fragments sans titre, texte ou URL : "+missing+". Fragments partageant une même URL : "+repeated+" (cela ne signifie pas nécessairement qu'ils sont des doublons)."},
+  {name:"Agent stratège",detail:topTopics.length?"Thèmes les plus présents : "+topTopics.map(x=>x[0]+" ("+x[1]+")").join(", ")+".":"Pas encore assez de thèmes pour dégager une tendance."}
+ ];
+ const actions=[];
+ if(!knowledge.length)actions.push("Collecter 5 à 10 fragments sourcés sur un thème choisi.");
+ if(missing)actions.push("Examiner les "+missing+" fragments incomplets et compléter leurs références.");
+ if(active.length)actions.push("Choisir une seule prochaine action vérifiable pour le projet « "+active[0].title+" ».");
+ if(!actions.length)actions.push("Vérifier manuellement un échantillon de sources et noter les erreurs constatées avant toute nouvelle collecte.");
+ return "CONSEIL LOCAL — "+new Date().toLocaleString("fr-FR")+"\n\n"+
+ roles.map((r,i)=>(i+1)+". "+r.name+"\n"+r.detail).join("\n\n")+
+ "\n\nSYNTHÈSE DU CONSEIL\nDonnées examinées : "+knowledge.length+" fragments, "+projects.length+" projets, "+missions.length+" missions et "+data.memories.length+" mémoires.\n\nPROCHAINES ACTIONS PROPOSÉES\n• "+actions.join("\n• ")+
+ "\n\nLimite : ces rôles appliquent des règles locales aux données enregistrées. Ils ne sont pas des modèles d'IA indépendants et n'ont pas effectué de recherche Internet pendant ce conseil.";
+}
+$("runCouncil").onclick=async()=>{
+ const b=$("runCouncil");b.disabled=true;$("agentMessage").textContent="Les agents examinent les données disponibles…";$("councilResult").textContent="Analyse multi-rôles en cours.";
+ try{
+  let report,roles;
+  if(data.endpoint){let mission=data.projects.filter(x=>x.status!=="Terminé").slice(0,5).map(x=>({title:x.title,goal:x.body,status:x.status}));let result=await runAgentCouncil({goal:"Améliorer MARVIN AI MAX de manière utile, sûre et réaliste.",projects:mission,memories:data.memories.slice(0,5).map(x=>({title:x.title,body:x.body})),recentMissions:data.agents.slice(0,5).map(x=>({title:x.title,status:x.status}))});report=result.report;roles=result.roles||"distants";}
+  else{report=localCouncilReport();roles="4 rôles locaux";}
+  data.agents.unshift(rec("Conseil multi-agents — "+new Date().toLocaleString("fr-FR"),report,{status:"À examiner",roles,kind:data.endpoint?"remote-council":"local-council"}));await save();$("councilResult").textContent=report;$("agentMessage").textContent="Cycle terminé : "+roles+" ont contribué. Les décisions restent à valider.";
+ }catch(e){$("agentMessage").textContent=e.message||"Cycle impossible.";$("councilResult").textContent="Vérifie la configuration du serveur IA."}finally{b.disabled=false}
+};
 async function runAgentCouncil(payload){if(!data.endpoint)throw Error("Configure d’abord l’adresse de ton serveur IA dans Réglages.");let base=data.endpoint.replace(/\/+$/,"");let r=await fetch(base+"/agents",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+$("gatewayToken").value.trim()},body:JSON.stringify(payload)});let j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||("Conseil IA : HTTP "+r.status));if(typeof j.report!=="string")throw Error("Réponse du conseil invalide.");return j}
 window.removeAgent=async id=>{if(confirm("Supprimer cette proposition ?")){data.agents=data.agents.filter(x=>x.id!==id);await save()}};
 window.setAgentStatus=async(id,status)=>{let x=data.agents.find(y=>y.id===id);if(x){x.status=status;await save()}};
