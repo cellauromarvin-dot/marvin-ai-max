@@ -1,4 +1,4 @@
-const CACHE = 'marvin-ai-max-v6';
+const CACHE = 'marvin-ai-max-v7';
 const CORE = ['./', './index.html', './manifest.webmanifest'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
