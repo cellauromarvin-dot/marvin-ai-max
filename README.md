@@ -1,24 +1,34 @@
 # MARVIN AI MAX
 
-Assistant personnel installable sur iPhone (PWA), avec mémoire locale, notes, projets et moteur IA distant optionnel.
+Assistant personnel installable sur iPhone (PWA), avec mémoire locale, notes, projets et espace d'agents supervisés.
 
-## Déploiement recommandé
+## Site public
 
-1. Importer ce dépôt GitHub dans Vercel.
-2. Dans Vercel → Project Settings → Environment Variables, ajouter :
-   - `OPENAI_API_KEY` : la clé API OpenAI (uniquement côté serveur).
-   - `OPENAI_MODEL` : facultatif, par défaut `gpt-4.1-mini`.
-3. Redéployer le projet.
-4. Ouvrir l'URL Vercel sur iPhone. Dans Réglages, définir l'adresse du serveur sur `https://VOTRE-DOMAINE.vercel.app/api`.
-5. Tester. La clé API ne doit jamais être ajoutée dans le navigateur, GitHub ou le code source.
+Le frontend est publié sur GitHub Pages : https://cellauromarvin-dot.github.io/marvin-ai-max/
+
+GitHub Pages héberge les fichiers statiques. Il ne peut pas exécuter les routes serveur dans `api/`. Le moteur IA nécessite donc un hébergement serveur séparé.
+
+## Activer le moteur IA
+
+1. Importer ce dépôt dans Vercel (ou déployer les routes API sur un hébergeur Node compatible).
+2. Ajouter la variable d'environnement `OPENAI_API_KEY` dans les réglages du projet. Ne jamais la mettre dans GitHub Pages, dans le navigateur ou dans le dépôt.
+3. Facultatif : définir `OPENAI_MODEL`. Le modèle par défaut est `gpt-4.1-mini`.
+4. Déployer le projet serveur.
+5. Dans MARVIN AI MAX → Réglages, saisir l'adresse de base de l'API, par exemple `https://VOTRE-PROJET.vercel.app/api`.
+6. Utiliser le bouton Tester, puis lancer une conversation ou une analyse dans l'onglet Agents.
 
 ## API
 
 - `GET /api/health` : état du service et présence de la variable secrète (sans révéler sa valeur).
 - `POST /api/chat` : reçoit `{ "message": "...", "context": [] }` et renvoie `{ "reply": "..." }`.
+- Les routes autorisent les requêtes navigateur provenant du site GitHub Pages du projet.
+
+## Agents et amélioration continue supervisée
+
+L'onglet Agents permet de demander un audit IA, de stocker les propositions d'amélioration et de suivre les missions. Les changements de code, connexions, dépenses et actions externes doivent rester soumis à validation humaine. Il n'y a pas d'auto-modification illimitée ni d'exécution en arrière-plan dans GitHub Pages.
 
 ## Confidentialité et limites
 
-Les mémoires, notes et projets de l'application restent dans le stockage local du navigateur. Lorsqu'une question est envoyée au moteur distant, le message et les extraits de mémoire pertinents sont transmis au serveur puis au fournisseur IA. Ne pas enregistrer de mots de passe, données bancaires ou informations sensibles. Prévoir des limites de dépenses et de débit dans le compte fournisseur avant une utilisation publique.
+Les mémoires, notes, projets et propositions sont stockés localement dans le navigateur. Lorsqu'une question est envoyée au moteur distant, le message et les extraits de mémoire pertinents sont transmis au serveur puis au fournisseur IA. Ne pas enregistrer de mots de passe, données bancaires ou informations sensibles. Configure des limites de dépenses et de débit chez le fournisseur IA avant toute utilisation régulière.
 
-Le mode local reste utilisable sans clé API. Ce projet ne mine pas de cryptomonnaie et ne génère pas de revenus automatiquement.
+Le mode local reste utilisable sans clé API. Le moteur distant nécessite un déploiement serveur et une clé API facturée selon l'usage. MARVIN AI MAX ne mine pas de cryptomonnaie et ne génère pas automatiquement de revenus.
