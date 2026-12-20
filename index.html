@@ -56,6 +56,26 @@ $("addNote").onclick=async()=>{let t=$("nTitle").value.trim(),b=$("nBody").value
 $("addProject").onclick=async()=>{let t=$("pTitle").value.trim(),b=$("pBody").value.trim();if(!t)return alert("Ajoute un nom de projet.");data.projects.unshift(rec(t,b,{status:$("pStatus").value}));$("pTitle").value="";$("pBody").value="";await save()};
 function retrieve(q){let words=norm(q).split(/[^a-z0-9]+/).filter(w=>w.length>2&&! ["avec","dans","pour","mais","quoi","quel","quelle","comment","que","les","des","une","mon","ma","mes","sur"].includes(w)),all=[...data.memories.map(x=>({...x,kind:"Mémoire",extra:x.category||""})),...data.notes.map(x=>({...x,kind:"Note",extra:""})),...data.projects.map(x=>({...x,kind:"Projet",extra:x.status||""}))];return all.map(x=>{let a=norm(x.title),b=norm(x.body+" "+x.extra),score=words.reduce((n,w)=>n+(a.includes(w)?5:b.includes(w)?2:0),0);return {...x,score}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,8)}
 function retrieveKnowledge(q){let words=terms(q).filter(w=>w.length>2),items=Array.isArray(data.knowledge)?data.knowledge:[];return items.map(x=>{let text=(x.title||"")+" "+(x.text||"")+" "+(x.topic||""),n=norm(text),score=words.reduce((v,w)=>v+(n.includes(w)?1:0),0);return {...x,score}}).filter(x=>x.score>0).sort((a,b)=>b.score-a.score).slice(0,6)}
+function reasonWithKnowledge(question,items){
+ const queryTerms=terms(question).filter(w=>w.length>2),seen=new Set(),evidence=[];
+ for(const item of items){
+  const body=String(item.text||"").replace(/\\s+/g," ").trim();
+  const sentences=body.match(/[^.!?]+[.!?]+|[^.!?]+$/g)||[body];
+  for(const sentence of sentences){
+   const clean=sentence.trim();if(clean.length<45||clean.length>520)continue;
+   const key=norm(clean);if(seen.has(key))continue;seen.add(key);
+   const score=queryTerms.reduce((n,w)=>n+(norm(clean).includes(w)?1:0),0);
+   if(score)evidence.push({text:clean,score,title:item.title||"Source",url:item.url||"",topic:item.topic||""});
+  }
+ }
+ evidence.sort((a,b)=>b.score-a.score);
+ const chosen=evidence.slice(0,5),sources=[...new Set(chosen.map(x=>x.url).filter(Boolean))];
+ if(!chosen.length)return "J'ai trouvé des documents proches, mais pas assez de passages précis pour répondre sans extrapoler. Reformule la question ou lance une recherche plus ciblée dans Savoir.";
+ const points=chosen.slice(0,4).map((x,i)=>(i+1)+". "+x.text+"\\n   Source : "+x.title+(x.url?" — "+x.url:"));
+ const synthesis=chosen.length>1?"\\n\\nCe que j'en déduis : ces passages apportent "+(sources.length>1?"plusieurs sources distinctes":"des éléments issus d'une même source ou d'un nombre limité de sources")+". Ils éclairent la question, sans garantir une conclusion définitive.":"\\n\\nCe que j'en déduis : je n'ai qu'un élément pertinent. Je peux le résumer, mais pas le présenter comme une conclusion confirmée.";
+ const caution="\\n\\nConfiance limitée à modérée : "+(sources.length>=3&&chosen.length>=3?"plusieurs références sont présentes":"les éléments disponibles sont peu nombreux")+". Pour une décision importante, vérifie les documents originaux.";
+ return "Je raisonne à partir des informations retrouvées.\\n\\nÉléments utiles :\\n"+points.join("\\n\\n")+synthesis+caution;
+}
 function localAnswer(q,found){
  const raw=String(q||"").trim(),n=norm(raw),k=retrieveKnowledge(raw),m=Array.isArray(data.memories)?data.memories:[],projects=Array.isArray(data.projects)?data.projects:[],notes=Array.isArray(data.notes)?data.notes:[];
  const has=(...words)=>words.some(w=>n.includes(norm(w)));
@@ -75,7 +95,7 @@ function localAnswer(q,found){
  if(has("combien de connaissance","combien de connaissances","combien de sources","ta mémoire","ta memoire")){let sources=new Set((data.knowledge||[]).map(x=>x.url).filter(Boolean));return "MARVIN BRAIN contient actuellement "+(data.knowledge||[]).length+" fragments, provenant de "+sources.size+" URL de source distinctes.";}
  if(has("plan","organise","étapes","etapes","comment faire","lancer","améliore","ameliore")){let steps=["Définir le résultat attendu et les contraintes.","Découper le travail en petites tâches vérifiables.","Réaliser la première tâche avec les informations disponibles.","Vérifier le résultat et noter les points bloquants.","Enregistrer la prochaine action dans le plan des agents."];let plan="Voici une première méthode pour : "+raw+"\n\n"+steps.map((x,i)=>(i+1)+". "+x).join("\n");if(found.length)plan+="\n\nContexte retrouvé : "+found.slice(0,3).map(x=>x.title).join(", ")+".";
  return plan;}
- if(k.length)return "J'ai retrouvé ces éléments dans MARVIN BRAIN :\n\n"+k.map((x,i)=>(i+1)+". "+x.title+" ("+(x.topic||"Sujet non précisé")+")\n"+String(x.text||"").slice(0,650)+"\nSource : "+(x.url||"non renseignée")).join("\n\n")+"\n\nCette synthèse reprend les fragments enregistrés. Vérifie les sources pour les informations importantes.";
+ if(k.length)return reasonWithKnowledge(raw,k);
  if(found.length)return "J'ai retrouvé dans ta mémoire locale :\n\n"+found.slice(0,5).map(x=>"• "+x.kind+" — "+x.title+"\n"+x.body).join("\n\n");
  return "Je n'ai pas encore trouvé de réponse fiable dans ma mémoire locale. Tu peux lancer une recherche sur ce sujet dans l'onglet Savoir pour enrichir MARVIN BRAIN. Je préfère te dire quand je ne sais pas plutôt que d'inventer une réponse. Pour discuter librement sur tous les sujets, il faudra ensuite connecter un véritable modèle de langage.";
 }
