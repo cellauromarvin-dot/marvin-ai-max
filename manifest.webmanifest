@@ -1,0 +1,11 @@
+{
+  "name": "MARVIN AI MAX",
+  "short_name": "MARVIN AI",
+  "lang": "fr-FR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#091321",
+  "theme_color": "#091321",
+  "description": "Assistant personnel avec mémoire, notes et projets stockés localement."
+}
