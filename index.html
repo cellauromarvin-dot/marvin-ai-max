@@ -61,10 +61,10 @@ function localAnswer(q,found){
  const has=(...words)=>words.some(w=>n.includes(norm(w)));
  if(/^(bonjour|salut|coucou|hello|bonsoir|hey)\b/.test(n))return "Salut ! 😊 Je suis MARVIN. Je peux discuter, retrouver tes connaissances, consulter tes projets et t'aider à préparer des actions. Qu'est-ce qu'on fait ensemble ?";
  if(has("merci","super merci","je te remercie"))return "Avec plaisir ! 😊 Je suis là pour t'aider. Tu veux qu'on continue ?";
- if(/^(comment vas tu|comment tu vas|ca va|ça va|comment allez vous|tu vas bien|comment te sens tu)\\b/.test(n))return "Ça va très bien, merci ! 😊 Je suis prêt à t'aider et à faire avancer MARVIN AI MAX. Et toi, comment ça va ?";
- if(/^(tu es qui|tu fais quoi|tu peux parler|on discute)\\b/.test(n))return "Je suis MARVIN, ton assistant. Je peux discuter avec toi, retrouver tes informations et t'aider à organiser tes idées. 😊";
- if(/^(bonne nuit|bonne soirée|bonne soiree)\\b/.test(n))return "Bonne soirée à toi ! 😊 À bientôt pour continuer à faire évoluer MARVIN.";
- if(/^(au revoir|a plus|à plus|a bientôt|à bientôt)\\b/.test(n))return "À bientôt ! 😊 Je serai prêt à reprendre quand tu reviendras.";
+ if(/^(comment vas tu|comment tu vas|ca va|ça va|comment allez vous|tu vas bien|comment te sens tu)\b/.test(n))return "Ça va très bien, merci ! 😊 Je suis prêt à t'aider et à faire avancer MARVIN AI MAX. Et toi, comment ça va ?";
+ if(/^(tu es qui|tu fais quoi|tu peux parler|on discute)\b/.test(n))return "Je suis MARVIN, ton assistant. Je peux discuter avec toi, retrouver tes informations et t'aider à organiser tes idées. 😊";
+ if(/^(bonne nuit|bonne soirée|bonne soiree)\b/.test(n))return "Bonne soirée à toi ! 😊 À bientôt pour continuer à faire évoluer MARVIN.";
+ if(/^(au revoir|a plus|à plus|a bientôt|à bientôt)\b/.test(n))return "À bientôt ! 😊 Je serai prêt à reprendre quand tu reviendras.";
  if(has("qui es tu","qui est tu","présente toi","presente toi"))return "Je suis MARVIN AI MAX, ton assistant personnel. Je peux chercher dans ta mémoire locale, exploiter MARVIN BRAIN, analyser tes projets et organiser des missions. Mon mode local utilise des règles et tes données enregistrées ; il ne possède pas encore la compréhension générale d'un grand modèle de langage.";
  if(has("que peux tu faire","qu'est ce que tu peux faire","comment utiliser","aide moi","aide"))return "Je peux t'aider à retrouver tes mémoires, notes et projets, analyser les connaissances de MARVIN BRAIN, préparer des plans et gérer des missions. Tu peux aussi me demander de mémoriser une information en commençant par « Retiens que… ». Pour répondre à toutes les questions comme ChatGPT, il me faudra un véritable modèle de langage.";
  if(has("quelle heure","date du jour","on est quel jour"))return "Date et heure de cet appareil : "+new Date().toLocaleString("fr-FR")+".";
