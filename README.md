@@ -20,7 +20,7 @@ GitHub Pages héberge les fichiers statiques. Il ne peut pas exécuter les route
 ## API
 
 - `GET /api/health` : état du service et présence de la variable secrète (sans révéler sa valeur).
-- `POST /api/chat` : reçoit `{ "message": "...", "context": [] }` et renvoie `{ "reply": "..." }`.
+- `POST /api/chat` : reçoit `{ "message": "...", "context": [], "history": [] }` et renvoie `{ "reply": "..." }`. `history` est facultatif ; le serveur ne conserve que les 12 derniers tours valides `user`/`assistant` et limite la taille de chaque message.
 - `POST /api/agents` : orchestre quatre rôles spécialisés en parallèle, une critique croisée puis une synthèse. Le cycle est borné à six appels IA et ne modifie aucun fichier ni service externe.
 - Les routes autorisent les requêtes navigateur provenant du site GitHub Pages du projet.
 
