@@ -8,33 +8,35 @@ Le frontend est publié sur GitHub Pages : https://cellauromarvin-dot.github.io/
 
 GitHub Pages héberge les fichiers statiques. Il ne peut pas exécuter les routes serveur dans `api/`. Le moteur IA nécessite donc un hébergement serveur séparé.
 
-## Activer le moteur IA
+## Activer le moteur IA distant
 
 1. Importer ce dépôt dans Vercel (ou déployer les routes API sur un hébergeur Node compatible).
-2. Ajouter la variable d'environnement `OPENAI_API_KEY` dans les réglages du projet. Ne jamais la mettre dans GitHub Pages, dans le navigateur ou dans le dépôt.
-3. Facultatif : définir `OPENAI_MODEL`. Le modèle par défaut est `gpt-4.1-mini`.
-4. Déployer le projet serveur.
-5. Dans MARVIN AI MAX → Réglages, saisir l'adresse de base de l'API, par exemple `https://VOTRE-PROJET.vercel.app/api`.
-6. Utiliser le bouton Tester, puis lancer une conversation ou une analyse dans l'onglet Agents.
+2. Dans Vercel → Settings → Environment Variables, ajouter `OPENAI_API_KEY` avec la clé fournisseur. Ne jamais la mettre dans GitHub Pages, dans le navigateur ou dans le dépôt.
+3. Ajouter `MARVIN_API_ACCESS_TOKEN` avec un jeton long, aléatoire et privé. Les routes `/api/chat` et `/api/agents` refusent désormais les requêtes sans ce jeton.
+4. Facultatif : définir `OPENAI_MODEL`. Le modèle par défaut est `gpt-4.1-mini`.
+5. Déployer le projet serveur.
+6. Dans MARVIN AI MAX → Réglages, saisir l'adresse de base de l'API, par exemple `https://VOTRE-PROJET.vercel.app/api`.
+7. Saisir le même jeton privé dans « Jeton d'accès personnel », puis utiliser le bouton Tester.
 
+**Attention budget :** les appels au fournisseur OpenAI peuvent être facturés. Pour rester à 0 €, ne configure pas de clé fournisseur et n'utilise pas les fonctions distantes. Le mode local reste disponible, avec des capacités limitées aux règles locales et aux données enregistrées.
 
-## Activer le rendu vidéo (facultatif)
+## Activer le rendu vidéo (facultatif et payant)
 
 1. Créer un compte Runway Dev sur https://dev.runway.com/ et générer une clé API. Les crédits API sont distincts des crédits de l’application Runway.
 2. Dans Vercel → Settings → Environment Variables, ajouter `RUNWAYML_API_SECRET` avec la clé API Runway.
-3. Ajouter `MARVIN_VIDEO_ACCESS_TOKEN` avec un jeton long et aléatoire de ton choix. Ce jeton protège les appels de génération et de suivi vidéo.
-4. Redéployer le projet Vercel après l’ajout des variables.
-5. Dans MARVIN AI MAX → Réglages, saisir le même `MARVIN_VIDEO_ACCESS_TOKEN` dans « Jeton d’accès personnel ». Ne saisis jamais la clé Runway dans le navigateur.
-6. Dans Studio, choisir 480p, 720p ou 1080p. Le coût estimé est affiché avant lancement ; une confirmation est demandée. PixVerse V7 produit un clip de 3 à 60 secondes avec audio généré.
+3. Définir `MARVIN_VIDEO_ACCESS_TOKEN`. Pour utiliser le champ unique « Jeton d'accès personnel » de l'application avec le chat, les agents et la vidéo, définir la même valeur que `MARVIN_API_ACCESS_TOKEN`.
+4. Redéployer le projet Vercel après l'ajout des variables.
+5. Dans Studio, choisir 480p, 720p ou 1080p. Le coût estimé est affiché avant lancement ; une confirmation est demandée. PixVerse V7 produit un clip de 3 à 60 secondes avec audio généré.
 
 Le prix indicatif Runway Dev est de 3,552 crédits/s en 480p, 7,104 crédits/s en 720p et 14,208 crédits/s en 1080p ; 1 crédit coûte 0,01 USD. Le montant affiché est arrondi au crédit supérieur et peut varier si le fournisseur modifie ses tarifs. Les liens vidéo de sortie sont temporaires (environ 24 à 48 heures) : télécharge les fichiers dès qu’ils sont prêts.
 
 ## API
 
-- `GET /api/health` : état du service et présence de la variable secrète (sans révéler sa valeur).
+- `GET /api/health` : état du service et indicateurs de configuration des secrets, sans révéler leurs valeurs.
 - `POST /api/chat` : reçoit `{ "message": "...", "context": [], "history": [] }` et renvoie `{ "reply": "..." }`. `history` est facultatif ; le serveur ne conserve que les 12 derniers tours valides `user`/`assistant` et limite la taille de chaque message.
 - `POST /api/agents` : orchestre quatre rôles spécialisés en parallèle, une critique croisée puis une synthèse. Le cycle est borné à six appels IA et ne modifie aucun fichier ni service externe.
-- Les routes autorisent les requêtes navigateur provenant du site GitHub Pages du projet.
+- `/api/chat` et `/api/agents` exigent `Authorization: Bearer <MARVIN_API_ACCESS_TOKEN>`. La vidéo exige `MARVIN_VIDEO_ACCESS_TOKEN`.
+- Les routes autorisent les requêtes navigateur provenant du site GitHub Pages du projet. CORS n'est pas un mécanisme d'authentification ; le jeton serveur est requis.
 
 ## Agents et amélioration continue supervisée
 
