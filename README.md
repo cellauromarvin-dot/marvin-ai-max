@@ -62,3 +62,8 @@ The Agents page can run five deterministic roles (strategy, planning, security, 
 ## MARVIN LAB (local)
 
 The Agents page includes a fixed five-scenario evaluation harness for the local planner and swarm. It checks plan structure, expected risk flags, zero external calls, role count, and advisory-only behavior. Results are saved as a reviewable mission. This is deterministic rule coverage, not a measure of general AI intelligence or a security certification. Tests: `test/lab.test.js`.
+
+
+## MARVIN MEMORY 2.0 (local)
+
+The Memory page can scan saved memories for possible duplicate titles or similar content and report missing metadata. It never merges or deletes records automatically. New memory entries are checked against existing records before saving. JSON exports use a versioned backup envelope with collection counts; imports are validated for required collections, record shape, and a 10 MB file-size ceiling before the existing replace-after-confirmation flow. Data remains in the device's IndexedDB. Duplicate detection is heuristic and may produce false positives; review each suggestion manually. Tests: `test/memory-v2.test.js`.
