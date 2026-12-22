@@ -109,3 +109,15 @@ Cette branche contient l'audit, le plan de travail, un contrôle Bearer token pa
 - Limite de taille d'import : 10 Mo ; l'import conserve la confirmation préalable et remplace les données selon le comportement existant.
 - Tests unitaires dans `test/memory-v2.test.js`, contrôle syntaxique CI et cache PWA v39.
 - Limite : détection heuristique de similarité, pas une compréhension sémantique ni une détection garantie des contradictions.
+
+
+## Livraison — MARVIN LEARNING 3.0 (auto-amélioration supervisée)
+
+- Ajout de `lib/learning.js` : retours structurés, détection de secrets courants, synthèse des retours et cycle d'amélioration local.
+- L'onglet Agents permet d'enregistrer une réponse incorrecte, incomplète, dépassée ou utile, avec correction facultative.
+- Le cycle réexécute MARVIN LAB, compare les scores historiques et crée des propositions d'amélioration à examiner.
+- Les cycles locaux périodiques intègrent désormais cette évaluation.
+- Historique et retours inclus dans la sauvegarde locale existante.
+- Aucun appel externe, aucune dépense, aucune modification automatique du code ni déploiement.
+- Tests unitaires dans `test/learning.test.js`, CI étendue et cache PWA v40.
+- Limite : amélioration du processus de test et de la qualité des propositions ; pas d'entraînement autonome d'un modèle général.
