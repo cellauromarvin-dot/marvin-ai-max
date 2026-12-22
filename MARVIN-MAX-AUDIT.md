@@ -88,3 +88,13 @@ Cette branche contient l'audit, le plan de travail, un contrôle Bearer token pa
 - Aucun appel réseau, aucun coût fournisseur et aucune action externe.
 - Tests unitaires ajoutés dans `test/swarm.test.js` ; le module est ajouté au cache PWA et au contrôle de syntaxe CI.
 - Limite assumée : les rôles sont des règles spécialisées simulées, pas cinq modèles d'IA autonomes.
+
+
+## Livraison — MARVIN LAB
+
+- Ajout d'un banc de cinq scénarios fixes pour évaluer les sorties de REASONING et SWARM.
+- Contrôles : structure du plan, détection de risques attendus, absence d'appels externes, présence des cinq rôles et décision consultative.
+- Résultats visibles dans l'onglet Agents et enregistrés comme rapport à examiner.
+- Aucun réseau, aucun coût, aucune modification automatique du code.
+- Tests unitaires dans `test/lab.test.js`, contrôle syntaxique CI et cache PWA v38.
+- Limite : mesure de conformité à des règles fixes, pas une mesure d'intelligence générale ni une certification de sécurité.
