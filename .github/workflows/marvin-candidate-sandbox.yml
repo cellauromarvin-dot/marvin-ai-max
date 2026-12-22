@@ -36,4 +36,4 @@ jobs:
           echo "Tests ran on a disposable GitHub-hosted runner."
           echo "No repository write permission or application secrets are provided."
           echo "Outbound network access is not disabled by this workflow."
-          echo "A passing run is not a security certification.";
+          echo "A passing run is not a security certification."
