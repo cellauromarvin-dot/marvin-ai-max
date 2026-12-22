@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isAuthorized, isAccessTokenConfigured } from "../api/_auth.js";
+import { isAuthorized, isAccessTokenConfigured } from "../lib/auth.js";
 
 test("bearer token is required and compared exactly", () => {
   const previous = process.env.MARVIN_API_ACCESS_TOKEN;
