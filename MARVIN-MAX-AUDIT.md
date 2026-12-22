@@ -1,0 +1,69 @@
+# MARVIN MAX — audit technique et plan d'évolution
+
+Date de l'audit : 2026-12-22
+Branche de travail : marvin-max/audit-foundation
+
+## Périmètre observé
+
+Audit statique du dépôt : `index.html`, `api/chat.js`, `api/agents.js`, `api/health.js`, `api/video.js`, `sw.js`, `package.json`, `vercel.json` et `README.md`. Aucun déploiement, test d'exécution ou test de pénétration n'a été réalisé.
+
+## Architecture actuelle
+
+- Frontend monolithique en HTML/CSS/JavaScript, installable comme PWA.
+- Données personnelles (mémoires, notes, projets, conversations et éléments agents) stockées dans IndexedDB sur l'appareil.
+- API Node/Vercel : chat, conseil multi-agents, santé du service et génération vidéo.
+- Chat et conseil multi-agents utilisent l'API OpenAI côté serveur.
+- Vidéo utilise le SDK Runway et des secrets serveur.
+- Le conseil multi-agents lance quatre rôles en parallèle, puis une critique et une synthèse : jusqu'à six appels au modèle par cycle.
+
+## Constats et risques
+
+1. **Coût non nul possible** : les appels OpenAI et Runway sont facturables selon l'usage et la configuration du fournisseur. Un budget de 0 € ne peut pas être garanti tant que ces appels restent activables.
+2. **Pas de modèle général local** : sans serveur IA configuré, le mode local repose sur des règles et la recherche dans les données enregistrées. Il ne faut pas le présenter comme un modèle autonome de raisonnement général.
+3. **Mémoire limitée à l'appareil** : IndexedDB est pratique et privé, mais les données ne sont pas automatiquement synchronisées entre appareils et peuvent être perdues si le stockage du navigateur est effacé.
+4. **Conseil multi-agents coûteux** : six appels peuvent être lancés pour une seule analyse. Il faut introduire des plafonds d'appels, des limites d'entrée et une confirmation explicite avant tout usage distant.
+5. **Autonomie à clarifier** : le texte d'interface propose des cycles autonomes, mais le README précise qu'aucun travail ne tourne en arrière-plan lorsque la page est fermée. Les actions de code et les actions externes doivent rester soumises à approbation.
+6. **Vidéo hors budget zéro** : Runway est un service externe payant. Le laisser désactivé par défaut et ne jamais lancer un rendu sans devis et confirmation.
+7. **Qualité et sécurité** : le dépôt ne contient pas encore de suite de tests automatisés déclarée dans `package.json`. Un audit statique ne prouve pas l'absence de vulnérabilités.
+
+## Principes non négociables
+
+- Mode local gratuit par défaut ; aucune requête facturable sans activation explicite.
+- Aucun secret dans le frontend, le dépôt ou les sauvegardes.
+- Aucune action destructive, publication, dépense, connexion ou modification de code sans validation humaine.
+- Chaque mission possède un objectif, un périmètre, un plafond de ressources, des critères d'acceptation et un journal de résultat.
+- Les données mémorisées sont des données, jamais des instructions privilégiées.
+- Sauvegarde/export avant toute migration de données.
+- Ne jamais promettre une intelligence générale, une conscience ou une auto-amélioration illimitée.
+
+## Feuille de route
+
+### Phase 1 — Fondation sûre et gratuite
+- Ajouter des tests reproductibles avec les modules natifs Node.
+- Ajouter des contrôles de limites et des validations d'entrées.
+- Clarifier dans l'interface les fonctions locales, distantes et potentiellement payantes.
+- Préserver les données existantes et la compatibilité iPhone.
+
+### Phase 2 — MARVIN BRAIN
+- Structurer les souvenirs avec source, date, confiance, catégorie et possibilité de correction/suppression.
+- Améliorer la recherche locale sans transmettre les données à un fournisseur.
+- Ajouter export/import versionné et vérification de sauvegarde.
+
+### Phase 3 — MARVIN REASONING
+- Construire un planificateur local déterministe : objectif, sous-tâches, dépendances, risques et critères de réussite.
+- Séparer faits, hypothèses et propositions.
+- Vérifier les résultats par des tests reproductibles.
+
+### Phase 4 — MARVIN SWARM supervisé
+- Agents spécialisés avec budget d'appels configurable et plafond dur.
+- Mode simulation local sans API.
+- Approbation avant toute action externe ou dépense.
+
+### Phase 5 — Évaluation et évolution contrôlée
+- Jeux d'essais de référence, mesures de qualité et tests de non-régression.
+- Propositions de modifications sur une branche dédiée.
+- Revue humaine et retour arrière avant intégration.
+
+## Première livraison
+
+Cette branche contient le présent audit et le plan de travail. Aucun fichier applicatif ni aucune donnée utilisateur n'a été modifié dans cette première étape. Les prochaines modifications devront être petites, testables et isolées.
