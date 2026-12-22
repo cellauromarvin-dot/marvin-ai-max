@@ -23,7 +23,7 @@ test("refuse une image qui n'est pas une sauvegarde MARVIN", async () => {
 test("détecte une altération des pixels", async () => {
   const encoded = await encodeMemoryData(sample);
   const changed = new Uint8ClampedArray(encoded.pixels);
-  changed[0] = changed[0] ^ 1;
+  changed[58] = changed[58] ^ 1;
   await assert.rejects(() => decodeMemoryPixels(changed, encoded.width, encoded.height), /intégrité/i);
 });
 
