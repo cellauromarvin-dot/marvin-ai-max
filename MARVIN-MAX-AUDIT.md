@@ -66,4 +66,4 @@ Audit statique du dépôt : `index.html`, `api/chat.js`, `api/agents.js`, `api/h
 
 ## Première livraison
 
-Cette branche contient le présent audit et le plan de travail. Aucun fichier applicatif ni aucune donnée utilisateur n'a été modifié dans cette première étape. Les prochaines modifications devront être petites, testables et isolées.
+Cette branche contient l'audit, le plan de travail, un contrôle Bearer token partagé pour les routes chat et agents, la documentation des variables serveur, ainsi qu'une première suite de tests Node et un workflow CI. Aucun secret ni aucune donnée utilisateur n'a été ajouté ou modifié. Les changements applicatifs sont limités à la protection des routes serveur ; l'interface et le format des données locales restent inchangés. Les prochaines modifications devront être petites, testables et isolées.
