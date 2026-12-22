@@ -11,31 +11,25 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
-      - name: Validate server API JavaScript
+      - name: Validate server API and service worker JavaScript
         run: |
-          for file in api/*.js; do
+          for file in api/*.js sw.js; do
             node --check "$file"
             echo "$file syntax OK"
           done
-      - name: Extract and validate inline JavaScript
+      - name: Extract and validate inline JavaScript in app pages
         run: |
-          node - <<'NODE'
+          node --input-type=commonjs - <<'NODE'
           const fs = require('fs');
-          const html = fs.readFileSync('index.html', 'utf8');
-          const scripts = [];
-          let cursor = 0;
-          while (true) {
-            const start = html.indexOf('<script>', cursor);
-            if (start === -1) break;
-            const bodyStart = start + '<script>'.length;
-            const end = html.indexOf('</script>', bodyStart);
-            if (end === -1) throw new Error('Unclosed script tag');
-            scripts.push(html.slice(bodyStart, end));
-            cursor = end + '</script>'.length;
-          }
-          if (!scripts.length) throw new Error('No inline script found');
-          for (const [i, source] of scripts.entries()) {
-            new Function(source);
-            console.log('Inline script', i + 1, 'syntax OK');
+          for (const file of ['index.html', 'motion-engine.html']) {
+            const html = fs.readFileSync(file, 'utf8');
+            const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
+              .filter(([, attrs]) => !/\\bsrc\\s*=/.test(attrs))
+              .map(([, , source]) => source);
+            if (!scripts.length) throw new Error('No inline script found in ' + file);
+            for (const [i, source] of scripts.entries()) {
+              new Function(source);
+              console.log(file, 'inline script', i + 1, 'syntax OK');
+            }
           }
           NODE
