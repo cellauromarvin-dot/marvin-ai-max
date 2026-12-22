@@ -13,11 +13,11 @@ jobs:
           node-version: 20
       - name: Validate server API and service worker JavaScript
         run: |
-          for file in api/*.js sw.js; do
+          for file in api/*.js sw.js memory-matrix.js; do
             node --check "$file"
             echo "$file syntax OK"
           done
-      - name: Validate PWA manifest JSON
+      - name: Test Memory Matrix codec\n        run: node --test tests/*.test.js\n      - name: Validate PWA manifest JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8')); console.log('manifest.webmanifest JSON OK')"
       - name: Extract and validate inline JavaScript in app pages
         run: |
