@@ -386,6 +386,16 @@ function localAgentDialogue(){
  const report="DÉBAT MULTI-AGENTS LOCAL — "+new Date().toLocaleString("fr-FR")+"\n\n"+transcript.join("\n\n")+"\n\nMÉMOIRE DE COLLABORATION\nDonnées : "+knowledge.length+" connaissances, "+memories.length+" mémoires, "+notes.length+" notes, "+projects.length+" projets, "+missions.length+" missions.\nLeçons validées : "+validations.length+" ; propositions écartées : "+rejections.length+".\n\nLIMITES\nCes agents sont des rôles logiciels déterministes partageant les mêmes données. Ce ne sont pas des modèles d'IA indépendants. Aucun crédit API n'est consommé.";
  return {report,roles:roles.map(x=>x.name).join(" + "),chosen:revised,rounds:4};
 }
+
+function localEvolutionReview(goal){
+ const debate=localAgentDialogue(),chosen=debate.chosen;
+ const knowledge=Array.isArray(data.knowledge)?data.knowledge:[],projects=Array.isArray(data.projects)?data.projects:[],missions=Array.isArray(data.agents)?data.agents:[];
+ const incomplete=knowledge.filter(x=>!x.title||!x.text||!/^https?:\\/\\//i.test(String(x.url||""))).length;
+ const diagnosis="Analyse locale gratuite de l'objectif : "+String(goal||"améliorer MARVIN AI MAX").slice(0,240)+". Données examinées : "+knowledge.length+" fragments de savoir, "+projects.length+" projets et "+missions.length+" missions. "+(incomplete?incomplete+" fragment(s) présentent des informations ou références incomplètes.":"Aucun fragment incomplet détecté par les contrôles de base.")+" Les rôles d'agents utilisent des règles locales, pas un modèle génératif.";
+ const proposals=[{title:chosen.title,problem:chosen.problem,change:chosen.action,test:chosen.test,risk:"Les contrôles locaux peuvent manquer des erreurs de fond ; vérifier les sources et les résultats avant validation.",rollback:"Ne pas valider la mission ou restaurer manuellement les données précédentes si un essai produit un résultat incorrect."}];
+ return {diagnosis,proposals,firstStep:"Première étape : "+chosen.action};
+}
+
 function localCouncilReport(){
  const knowledge=Array.isArray(data.knowledge)?data.knowledge:[],projects=Array.isArray(data.projects)?data.projects:[],missions=Array.isArray(data.agents)?data.agents:[];
  const sources=[...new Map(knowledge.filter(x=>x.url).map(x=>[x.url,x])).values()];
