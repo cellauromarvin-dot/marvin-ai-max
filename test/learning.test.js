@@ -25,6 +25,9 @@ test("runs a free local improvement cycle and returns reviewable proposals", () 
   assert.equal(result.generatedLocally, true);
   assert.equal(result.externalCalls, 0);
   assert.equal(result.totalChecks, 25);
+  assert.equal(result.evolution.generatedLocally, true);
+  assert.equal(result.evolution.externalCalls, 0);
+  assert.ok(result.evolution.candidateCount > 0);
   assert.ok(result.proposals.length >= 1);
   assert.match(result.policy, /Aucun fichier/);
 });
