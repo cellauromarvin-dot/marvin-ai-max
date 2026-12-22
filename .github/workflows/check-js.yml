@@ -1,16 +1,27 @@
-name: Validate app JavaScript
+name: Validate MARVIN AI MAX
 on:
   push:
+    branches: [main, "marvin-max/**"]
+  pull_request:
     branches: [main]
   workflow_dispatch:
 jobs:
-  syntax:
+  checks:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Run unit tests
+        run: npm test
+      - name: Check server modules
+        run: |
+          node --check api/chat.js
+          node --check api/agents.js
+          node --check api/health.js
+          node --check api/video.js
+          node --check lib/auth.js
       - name: Extract and validate inline JavaScript
         run: |
           node - <<'NODE'
