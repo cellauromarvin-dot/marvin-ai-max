@@ -1,65 +1,29 @@
-const MAGIC = new Uint8Array([77, 65, 82, 86, 73, 78, 49, 0]); // MARVIN1\0
-const HEADER_BYTES = 8 + 4 + 32;
-const MAX_PAYLOAD_BYTES = 8 * 1024 * 1024;
-
-function getCrypto() {
-  if (!globalThis.crypto?.subtle) throw new Error("Web Crypto indisponible : utilise MARVIN en HTTPS.");
-  return globalThis.crypto;
+const MAGIC = new Uint8Array([77,65,82,86,73,78,50,0]); // MARVIN2\0
+const HEADER_BYTES = 44;
+const MAX_PAYLOAD_BYTES = 4 * 1024 * 1024;
+function getCrypto(){if(!globalThis.crypto?.subtle)throw new Error("Web Crypto indisponible : utilise MARVIN en HTTPS.");return globalThis.crypto}
+function capacityBytes(width,height){return Math.floor(width*height*3/8)}
+export async function encodeMemoryData(data,cover){
+ const json=JSON.stringify(data),payload=new TextEncoder().encode(json);
+ if(payload.byteLength>MAX_PAYLOAD_BYTES)throw new Error("Sauvegarde trop volumineuse (maximum 4 Mio). Utilise l’export JSON.");
+ if(!cover||!Number.isInteger(cover.width)||!Number.isInteger(cover.height)||!cover.pixels||cover.pixels.length!==cover.width*cover.height*4)throw new Error("Choisis d’abord une photo PNG/JPEG comme image porteuse.");
+ if(cover.width*cover.height*3< (HEADER_BYTES+payload.length)*8)throw new Error("Photo trop petite pour cette sauvegarde. Choisis une image plus grande.");
+ const digest=new Uint8Array(await getCrypto().subtle.digest("SHA-256",payload));
+ const packed=new Uint8Array(HEADER_BYTES+payload.length);packed.set(MAGIC);new DataView(packed.buffer).setUint32(8,payload.length,false);packed.set(digest,12);packed.set(payload,HEADER_BYTES);
+ const pixels=new Uint8ClampedArray(cover.pixels);
+ for(let bit=0;bit<packed.length*8;bit++){const byte=packed[bit>>3],value=(byte>>(7-(bit&7)))&1,channel=Math.floor(bit/3)*4+(bit%3);pixels[channel]=(pixels[channel]&254)|value}
+ return {width:cover.width,height:cover.height,pixels,payloadBytes:payload.length,capacityBytes:capacityBytes(cover.width,cover.height)};
 }
-
-export async function encodeMemoryData(data) {
-  const json = JSON.stringify(data);
-  const payload = new TextEncoder().encode(json);
-  if (payload.byteLength > MAX_PAYLOAD_BYTES) {
-    throw new Error("Sauvegarde trop volumineuse pour une image (maximum 8 Mio). Utilise l’export JSON.");
-  }
-  const digest = new Uint8Array(await getCrypto().subtle.digest("SHA-256", payload));
-  const packed = new Uint8Array(HEADER_BYTES + payload.byteLength);
-  packed.set(MAGIC, 0);
-  new DataView(packed.buffer).setUint32(8, payload.byteLength, false);
-  packed.set(digest, 12);
-  packed.set(payload, HEADER_BYTES);
-
-  const width = Math.max(1, Math.ceil(Math.sqrt(Math.ceil(packed.byteLength / 3))));
-  const height = Math.ceil(packed.byteLength / (width * 3));
-  const pixels = new Uint8ClampedArray(width * height * 4);
-  pixels.fill(255);
-  for (let i = 0; i < packed.length; i++) pixels[Math.floor(i / 3) * 4 + (i % 3)] = packed[i];
-  return { width, height, pixels, payloadBytes: payload.byteLength };
-}
-
-export async function decodeMemoryPixels(rgba, width, height) {
-  if (!Number.isInteger(width) || !Number.isInteger(height) || width < 1 || height < 1 ||
-      width > 4096 || height > 4096 || !rgba || rgba.length !== width * height * 4) {
-    throw new Error("Dimensions ou pixels PNG invalides.");
-  }
-  const available = width * height * 3;
-  if (available < HEADER_BYTES) throw new Error("Image trop petite pour contenir une sauvegarde MARVIN.");
-  const readBytes = count => {
-    const out = new Uint8Array(count);
-    for (let i = 0; i < count; i++) out[i] = rgba[Math.floor(i / 3) * 4 + (i % 3)];
-    return out;
-  };
-  const header = readBytes(HEADER_BYTES);
-  if (!MAGIC.every((value, index) => header[index] === value)) {
-    throw new Error("Cette image ne contient pas une sauvegarde MARVIN MEMORY MATRIX.");
-  }
-  const length = new DataView(header.buffer).getUint32(8, false);
-  if (!length || length > MAX_PAYLOAD_BYTES || length + HEADER_BYTES > available) {
-    throw new Error("Taille de sauvegarde invalide ou incomplète.");
-  }
-  const payload = readBytes(HEADER_BYTES + length).slice(HEADER_BYTES);
-  const expected = header.slice(12, 44);
-  const actual = new Uint8Array(await getCrypto().subtle.digest("SHA-256", payload));
-  if (!expected.every((value, index) => value === actual[index])) {
-    throw new Error("Contrôle d’intégrité échoué : l’image a été modifiée ou endommagée.");
-  }
-  let restored;
-  try { restored = JSON.parse(new TextDecoder().decode(payload)); }
-  catch { throw new Error("Les données de cette image ne sont pas un JSON valide."); }
-  if (!restored || typeof restored !== "object" ||
-      !["memories", "notes", "projects", "messages"].every(key => Array.isArray(restored[key]))) {
-    throw new Error("La sauvegarde ne possède pas la structure attendue de MARVIN.");
-  }
-  return restored;
+export async function decodeMemoryPixels(rgba,width,height){
+ if(!Number.isInteger(width)||!Number.isInteger(height)||width<1||height<1||width>8192||height>8192||!rgba||rgba.length!==width*height*4)throw new Error("Dimensions ou pixels PNG invalides.");
+ const read=(count)=>{const out=new Uint8Array(count);for(let bit=0;bit<count*8;bit++){const channel=Math.floor(bit/3)*4+(bit%3);out[bit>>3]=(out[bit>>3]<<1)|(rgba[channel]&1)}return out};
+ if(width*height*3<HEADER_BYTES*8)throw new Error("Image trop petite.");
+ const header=read(HEADER_BYTES);if(!MAGIC.every((v,i)=>header[i]===v))throw new Error("Cette image ne contient pas une sauvegarde MARVIN MEMORY MATRIX.");
+ const length=new DataView(header.buffer).getUint32(8,false);
+ if(!length||length>MAX_PAYLOAD_BYTES||(HEADER_BYTES+length)*8>width*height*3)throw new Error("Taille de sauvegarde invalide ou incomplète.");
+ const payload=read(HEADER_BYTES+length).slice(HEADER_BYTES),expected=header.slice(12,44),actual=new Uint8Array(await getCrypto().subtle.digest("SHA-256",payload));
+ if(!expected.every((v,i)=>v===actual[i]))throw new Error("Contrôle d’intégrité échoué : image modifiée ou endommagée.");
+ let restored;try{restored=JSON.parse(new TextDecoder().decode(payload))}catch{throw new Error("Données JSON invalides.")}
+ if(!restored||typeof restored!=="object"||!["memories","notes","projects","messages"].every(k=>Array.isArray(restored[k])))throw new Error("Structure de sauvegarde MARVIN invalide.");
+ return restored;
 }
