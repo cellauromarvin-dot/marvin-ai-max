@@ -30,7 +30,7 @@ jobs:
         run: npm test
       - name: Check JavaScript syntax
         run: |
-          find api lib test -type f \\( -name '*.js' -o -name '*.mjs' \\) -print0 | xargs -0 -r -n1 node --check
+          find api lib test -type f \( -name '*.js' -o -name '*.mjs' \) -print0 | xargs -0 -r -n1 node --check
       - name: Report sandbox limits
         run: |
           echo "Tests ran on a disposable GitHub-hosted runner."
