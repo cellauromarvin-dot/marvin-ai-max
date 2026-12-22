@@ -23,8 +23,8 @@ jobs:
           const fs = require('fs');
           for (const file of ['index.html', 'motion-engine.html']) {
             const html = fs.readFileSync(file, 'utf8');
-            const scripts = [...html.matchAll(/<script\\b([^>]*)>([\\s\\S]*?)<\\/script>/gi)]
-              .filter(([, attrs]) => !/\\bsrc\\s*=/.test(attrs))
+            const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+              .filter(([, attrs]) => !/\bsrc\s*=/.test(attrs))
               .map(([, , source]) => source);
             if (!scripts.length) throw new Error('No inline script found in ' + file);
             for (const [i, source] of scripts.entries()) {
