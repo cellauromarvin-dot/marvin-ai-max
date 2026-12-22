@@ -85,3 +85,10 @@ The Memory page can scan saved memories for possible duplicate titles or similar
 Le moteur d'évolution génère localement jusqu'à 24 variantes de scénarios à chaque génération, les passe dans le planificateur et mesure les risques non reconnus. Les catégories faibles sont priorisées à la génération suivante. Les rapports peuvent être conservés dans l'historique d'apprentissage.
 
 Cette boucle améliore d'abord le banc de tests et révèle les règles manquantes : elle ne réécrit pas le code, ne modifie pas automatiquement les règles en production, n'envoie aucune donnée et n'appelle aucun service externe. Les corrections restent isolées, testées et soumises à validation humaine. L'application peut enchaîner un cycle toutes les 60 secondes sans limite de nombre tant que la page reste ouverte et visible. Elle se met en pause en arrière-plan ou à la fermeture ; iOS ne garantit pas un fonctionnement permanent en arrière-plan.
+
+
+## MARVIN CODE WORKSHOP
+
+L'onglet Agents comprend un atelier de programmation. Avec le serveur distant configuré, l'utilisateur décrit une fonctionnalité ; `POST /api/code` demande au modèle de produire un brouillon structuré comprenant jusqu'à six fichiers et des tests proposés. Les chemins sont limités à `lib/`, `test/`, `components/` et `src/`, avec plafonds de taille. Les brouillons sont conservés dans IndexedDB et peuvent être copiés ou téléchargés fichier par fichier.
+
+Les brouillons ne sont jamais exécutés, écrits dans le dépôt, fusionnés ou déployés automatiquement. Ils doivent être relus, installés dans une branche de développement et testés dans CI avant toute intégration. Le générateur utilise `OPENAI_API_KEY` côté serveur : chaque génération peut être facturée par le fournisseur. Le mode local seul ne peut pas produire du code librement.
