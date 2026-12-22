@@ -1,34 +1,11 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { encodeMemoryData, decodeMemoryPixels } from "../memory-matrix.js";
-
-const sample = {
-  memories: [{ title: "Mémoire", body: "Été à Grenoble 🥰", category: "Personnel" }],
-  notes: [{ title: "Note", body: "Données intactes" }],
-  projects: [{ title: "MARVIN", body: "Memory Matrix", status: "En cours" }],
-  messages: [{ role: "user", text: "Bonjour" }],
-  knowledge: [{ title: "Source", text: "Texte scientifique", url: "https://example.org" }]
-};
-
-test("encode puis décode une sauvegarde sans perte", async () => {
-  const encoded = await encodeMemoryData(sample);
-  const restored = await decodeMemoryPixels(encoded.pixels, encoded.width, encoded.height);
-  assert.deepEqual(restored, sample);
-});
-
-test("refuse une image qui n'est pas une sauvegarde MARVIN", async () => {
-  await assert.rejects(() => decodeMemoryPixels(new Uint8ClampedArray(4 * 4 * 4), 4, 4), /trop petite|ne contient pas/i);
-});
-
-test("détecte une altération des pixels", async () => {
-  const encoded = await encodeMemoryData(sample);
-  const changed = new Uint8ClampedArray(encoded.pixels);
-  changed[58] = changed[58] ^ 1;
-  await assert.rejects(() => decodeMemoryPixels(changed, encoded.width, encoded.height), /intégrité/i);
-});
-
-test("accepte une sauvegarde minimale avec les collections requises", async () => {
-  const encoded = await encodeMemoryData({ memories: [], notes: [], projects: [], messages: [] });
-  const restored = await decodeMemoryPixels(encoded.pixels, encoded.width, encoded.height);
-  assert.deepEqual(restored.memories, []);
-});
+import {encodeMemoryData,decodeMemoryPixels} from "../memory-matrix.js";
+const sample={memories:[{title:"Mémoire",body:"Grenoble 🥰"}],notes:[{title:"Note"}],projects:[],messages:[],knowledge:[{title:"Source"}]};
+function cover(width=1200,height=1200){const pixels=new Uint8ClampedArray(width*height*4);for(let i=0;i<pixels.length;i+=4){pixels[i]=126;pixels[i+1]=164;pixels[i+2]=198;pixels[i+3]=255}return {width,height,pixels}}
+test("cache puis restaure une sauvegarde dans les bits de poids faible",async()=>{const c=cover(),encoded=await encodeMemoryData(sample,c),restored=await decodeMemoryPixels(encoded.pixels,encoded.width,encoded.height);assert.deepEqual(restored,sample);assert.equal(encoded.pixels.length,c.pixels.length)});
+test("préserve les 7 bits de poids fort de chaque canal RGB",async()=>{const c=cover(),encoded=await encodeMemoryData(sample,c);for(let i=0;i<c.pixels.length;i+=4){for(let k=0;k<3;k++)assert.equal(encoded.pixels[i+k]&254,c.pixels[i+k]&254);assert.equal(encoded.pixels[i+3],255)}});
+test("refuse une image ordinaire",async()=>{const c=cover();await assert.rejects(()=>decodeMemoryPixels(c.pixels,c.width,c.height),/ne contient pas/i)});
+test("détecte une modification du contenu caché",async()=>{const e=await encodeMemoryData(sample,cover()),changed=new Uint8ClampedArray(e.pixels);changed[500]^=1;await assert.rejects(()=>decodeMemoryPixels(changed,e.width,e.height),/intégrité/i)});
+test("refuse une photo porteuse trop petite",async()=>{await assert.rejects(()=>encodeMemoryData(sample,cover(20,20)),/trop petite/i)});
+test("accepte une sauvegarde minimale",async()=>{const e=await encodeMemoryData({memories:[],notes:[],projects:[],messages:[]},cover());assert.deepEqual((await decodeMemoryPixels(e.pixels,e.width,e.height)).memories,[])});
