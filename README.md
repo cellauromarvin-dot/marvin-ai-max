@@ -17,6 +17,18 @@ GitHub Pages héberge les fichiers statiques. Il ne peut pas exécuter les route
 5. Dans MARVIN AI MAX → Réglages, saisir l'adresse de base de l'API, par exemple `https://VOTRE-PROJET.vercel.app/api`.
 6. Utiliser le bouton Tester, puis lancer une conversation ou une analyse dans l'onglet Agents.
 
+
+## Activer le rendu vidéo (facultatif)
+
+1. Créer un compte Runway Dev sur https://dev.runway.com/ et générer une clé API. Les crédits API sont distincts des crédits de l’application Runway.
+2. Dans Vercel → Settings → Environment Variables, ajouter `RUNWAYML_API_SECRET` avec la clé API Runway.
+3. Ajouter `MARVIN_VIDEO_ACCESS_TOKEN` avec un jeton long et aléatoire de ton choix. Ce jeton protège les appels de génération et de suivi vidéo.
+4. Redéployer le projet Vercel après l’ajout des variables.
+5. Dans MARVIN AI MAX → Réglages, saisir le même `MARVIN_VIDEO_ACCESS_TOKEN` dans « Jeton d’accès personnel ». Ne saisis jamais la clé Runway dans le navigateur.
+6. Dans Studio, choisir 480p, 720p ou 1080p. Le coût estimé est affiché avant lancement ; une confirmation est demandée. PixVerse V7 produit un clip de 3 à 60 secondes avec audio généré.
+
+Le prix indicatif Runway Dev est de 3,552 crédits/s en 480p, 7,104 crédits/s en 720p et 14,208 crédits/s en 1080p ; 1 crédit coûte 0,01 USD. Le montant affiché est arrondi au crédit supérieur et peut varier si le fournisseur modifie ses tarifs. Les liens vidéo de sortie sont temporaires (environ 24 à 48 heures) : télécharge les fichiers dès qu’ils sont prêts.
+
 ## API
 
 - `GET /api/health` : état du service et présence de la variable secrète (sans révéler sa valeur).
