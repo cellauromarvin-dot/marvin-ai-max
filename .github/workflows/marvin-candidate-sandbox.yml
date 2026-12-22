@@ -1,0 +1,39 @@
+name: MARVIN candidate test sandbox
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: marvin-candidate-sandbox-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  candidate-tests:
+    name: Test reviewed candidate on disposable runner
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    steps:
+      - name: Checkout selected branch
+        uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run unit tests
+        run: npm test
+      - name: Check JavaScript syntax
+        run: |
+          find api lib test -type f \\( -name '*.js' -o -name '*.mjs' \\) -print0 | xargs -0 -r -n1 node --check
+      - name: Report sandbox limits
+        run: |
+          echo "Tests ran on a disposable GitHub-hosted runner."
+          echo "No repository write permission or application secrets are provided."
+          echo "Outbound network access is not disabled by this workflow."
+          echo "A passing run is not a security certification.";
