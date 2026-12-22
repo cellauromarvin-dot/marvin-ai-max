@@ -362,8 +362,9 @@ async function loadMarvinLocalBrain(){
   const mod=await import("https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.7.2");
   if(typeof mod.pipeline!=="function")throw new Error("Le moteur Transformers.js n’a pas pu être chargé.");
   status.textContent="Téléchargement du modèle Qwen3 0.6B (environ 650 Mo). Garde cette page ouverte en Wi-Fi…";
-  try{marvinLocalGenerator=await mod.pipeline("text-generation","onnx-community/Qwen3-0.6B-Instruct-ONNX",{device:"webgpu",dtype:"q4f16"});}
-  catch(webgpuError){status.textContent="WebGPU indisponible : essai du moteur CPU/WASM. Cela peut être lent…";marvinLocalGenerator=await mod.pipeline("text-generation","onnx-community/Qwen3-0.6B-Instruct-ONNX",{device:"wasm",dtype:"q4"});}
+  const progress=p=>{if(p&&p.status==="progress"&&Number.isFinite(Number(p.progress))){const pct=Math.max(0,Math.min(100,Math.round(Number(p.progress))));status.textContent="Téléchargement du cerveau IA : "+pct+" %"+(p.file?" · "+String(p.file).split("/").pop():"")+" — garde MARVIN ouvert."}};
+  try{marvinLocalGenerator=await mod.pipeline("text-generation","onnx-community/Qwen3-0.6B-Instruct-ONNX",{device:"webgpu",dtype:"q4f16",progress_callback:progress});}
+  catch(webgpuError){status.textContent="WebGPU indisponible : essai du moteur CPU/WASM. Cela peut être lent…";marvinLocalGenerator=await mod.pipeline("text-generation","onnx-community/Qwen3-0.6B-Instruct-ONNX",{device:"wasm",dtype:"q4",progress_callback:progress});}
   status.textContent="Cerveau IA local chargé. Les messages sont générés sur cet appareil.";
   button.textContent="Cerveau IA local activé";return marvinLocalGenerator;
  })();
