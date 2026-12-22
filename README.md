@@ -57,3 +57,8 @@ The Agents page includes a deterministic local planner. It converts a goal and o
 ## MARVIN SWARM (local)
 
 The Agents page can run five deterministic roles (strategy, planning, security, budget, and quality) against one goal. The roles produce findings, a shared plan, and recommendations. They are rule-based local checks, not independent language models. No network calls, background work, spending, or external actions are performed. Tests: `test/swarm.test.js`.
+
+
+## MARVIN LAB (local)
+
+The Agents page includes a fixed five-scenario evaluation harness for the local planner and swarm. It checks plan structure, expected risk flags, zero external calls, role count, and advisory-only behavior. Results are saved as a reviewable mission. This is deterministic rule coverage, not a measure of general AI intelligence or a security certification. Tests: `test/lab.test.js`.
