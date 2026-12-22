@@ -92,3 +92,8 @@ Cette boucle améliore d'abord le banc de tests et révèle les règles manquant
 L'onglet Agents comprend un atelier de programmation. Avec le serveur distant configuré, l'utilisateur décrit une fonctionnalité ; `POST /api/code` demande au modèle de produire un brouillon structuré comprenant jusqu'à six fichiers et des tests proposés. Les chemins sont limités à `lib/`, `test/`, `components/` et `src/`, avec plafonds de taille. Les brouillons sont conservés dans IndexedDB et peuvent être copiés ou téléchargés fichier par fichier.
 
 Les brouillons ne sont jamais exécutés, écrits dans le dépôt, fusionnés ou déployés automatiquement. Ils doivent être relus, installés dans une branche de développement et testés dans CI avant toute intégration. Le générateur utilise `OPENAI_API_KEY` côté serveur : chaque génération peut être facturée par le fournisseur. Le mode local seul ne peut pas produire du code librement.
+
+
+## MARVIN CODE REVIEW (local)
+
+Chaque brouillon généré passe dans une analyse statique locale qui repère quelques motifs dangereux (exécution dynamique, lancement de processus, écriture de fichiers, accès potentiel aux secrets), signale les appels réseau et le stockage à examiner, et vérifie la présence de tests. Un brouillon marqué « bloqué » ne doit pas être utilisé sans correction. Cette analyse est heuristique : elle peut manquer des problèmes ou produire des faux positifs. Elle n'exécute pas le code et ne remplace ni une revue humaine ni des tests dans un environnement isolé. Tests : `test/code-review.test.js`.
