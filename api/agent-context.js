@@ -1,0 +1,60 @@
+const MAX_CONTEXT_JSON_CHARS = 7000;
+const MAX_VALUE_CHARS = 800;
+const MAX_ARRAY_ITEMS = 8;
+const MAX_OBJECT_KEYS = 16;
+
+// Reduce untrusted client context before serialization, not after it.
+export function buildAgentContext(input = {}) {
+  let remaining = 6400;
+
+  function clean(value, depth = 0) {
+    if (remaining <= 0) return undefined;
+    if (value === null || typeof value === "boolean" || typeof value === "number") return value;
+    if (typeof value === "string") {
+      const result = value.slice(0, Math.min(MAX_VALUE_CHARS, remaining));
+      remaining -= result.length;
+      return result;
+    }
+    if (depth >= 4) return undefined;
+
+    if (Array.isArray(value)) {
+      const result = [];
+      for (const item of value.slice(0, MAX_ARRAY_ITEMS)) {
+        if (remaining <= 0) break;
+        const safe = clean(item, depth + 1);
+        if (safe !== undefined) result.push(safe);
+      }
+      return result;
+    }
+
+    if (typeof value === "object") {
+      const result = {};
+      let count = 0;
+      for (const key in value) {
+        if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
+        if (count >= MAX_OBJECT_KEYS || remaining <= 0) break;
+        if (key === "__proto__" || key === "prototype" || key === "constructor") continue;
+        const safeKey = key.slice(0, 80);
+        remaining -= safeKey.length;
+        const safeValue = clean(value[key], depth + 1);
+        if (safeValue !== undefined) result[safeKey] = safeValue;
+        count += 1;
+      }
+      return result;
+    }
+    return undefined;
+  }
+
+  const context = {};
+  const limits = { projects: 5, memories: 5, recentMissions: 8 };
+  for (const [field, limit] of Object.entries(limits)) {
+    const values = Array.isArray(input?.[field]) ? input[field].slice(0, limit) : [];
+    context[field] = values.map(value => clean(value)).filter(value => value !== undefined);
+  }
+
+  const serialized = JSON.stringify(context);
+  // Defensive final guard; the structured limits above normally keep this below the cap.
+  return serialized.length <= MAX_CONTEXT_JSON_CHARS
+    ? serialized
+    : JSON.stringify({ projects: [], memories: [], recentMissions: [] });
+}
