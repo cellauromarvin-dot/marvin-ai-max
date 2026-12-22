@@ -1,4 +1,4 @@
-const CACHE = 'marvin-ai-max-v54';
+const CACHE = 'marvin-ai-max-v55';
 const CACHE_PREFIX = 'marvin-ai-max-';
 const CORE = ['./', './index.html', './manifest.webmanifest', './motion-engine.html', './memory-matrix.js'];
 self.addEventListener('install', event => {
