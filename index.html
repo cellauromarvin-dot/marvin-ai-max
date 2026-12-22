@@ -317,10 +317,10 @@ async function runCapabilityBenchmark(){
  button.disabled=true;status.textContent="Trois épreuves sont en cours, puis les réponses seront évaluées…";
  try{
   const parsed=new URL(data.endpoint);if(parsed.protocol!=="https:"||parsed.username||parsed.password)throw Error("Adresse serveur HTTPS invalide.");
-  const response=await fetch(parsed.href.replace(/\\/+$/,"")+"/evaluate",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+$("gatewayToken").value.trim()},body:JSON.stringify({})});
+  const response=await fetch(parsed.href.replace(/\/+$/,"")+"/evaluate",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+$("gatewayToken").value.trim()},body:JSON.stringify({})});
   const payload=await response.json().catch(()=>({}));if(!response.ok)throw Error(payload.error||("Banc d'essai : HTTP "+response.status));
   const result=payload.result;if(!result||!Array.isArray(result.tests)||typeof result.overallScore!=="number")throw Error("Résultat de benchmark incomplet.");
-  const report="Score global : "+result.overallScore+"/100\\n"+result.summary+"\\n\\n"+result.tests.map((t,i)=>(i+1)+". "+t.name+" — "+t.score+"/100\\n"+t.feedback).join("\\n\\n")+"\\n\\nLimites : "+(result.limitations||"Mesure indicative sur un petit échantillon.");
+  const report="Score global : "+result.overallScore+"/100\n"+result.summary+"\n\n"+result.tests.map((t,i)=>(i+1)+". "+t.name+" — "+t.score+"/100\n"+t.feedback).join("\n\n")+"\n\nLimites : "+(result.limitations||"Mesure indicative sur un petit échantillon.");
   data.agents.unshift(rec("Benchmark de capacités — "+new Date().toLocaleString("fr-FR"),report,{status:"Mesure",kind:"capability-benchmark",benchmark:result}));
   data.agents=data.agents.slice(0,100);await save();host.textContent=report;status.textContent="Mesure terminée et enregistrée. Répète le même test après une modification pour comparer les résultats.";
  }catch(error){status.textContent=error.message||"Évaluation impossible.";host.textContent="Aucun score n'a été enregistré."}
