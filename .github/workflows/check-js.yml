@@ -11,6 +11,12 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 20
+      - name: Validate server API JavaScript
+        run: |
+          for file in api/*.js; do
+            node --check "$file"
+            echo "$file syntax OK"
+          done
       - name: Extract and validate inline JavaScript
         run: |
           node - <<'NODE'
