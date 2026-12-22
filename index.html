@@ -368,7 +368,7 @@ async function loadMarvinLocalBrain(){
   status.textContent="Cerveau IA local chargé. Les messages sont générés sur cet appareil.";
   button.textContent="Cerveau IA local activé";return marvinLocalGenerator;
  })();
- try{return await marvinLocalLoading}catch(error){marvinLocalLoading=null;status.textContent="Chargement impossible : "+String(error.message||error).slice(0,180);throw error}finally{button.disabled=false}
+ try{return await marvinLocalLoading}catch(error){marvinLocalLoading=null;button.textContent="Réessayer le cerveau IA local";status.textContent="Chargement impossible : "+String(error.message||error).slice(0,180)+". Tu peux réessayer quand la connexion est stable.";throw error}finally{button.disabled=false}
 }
 async function answerWithMarvinLocalBrain(question){
  const generator=await loadMarvinLocalBrain();
