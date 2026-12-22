@@ -52,3 +52,8 @@ Le mode local reste utilisable sans clé API. Le moteur distant nécessite un d�
 ## MARVIN REASONING (local)
 
 The Agents page includes a deterministic local planner. It converts a goal and optional context into bounded steps, acceptance checks, assumptions, and risk warnings. It makes no network calls and performs no actions. It is a rule-based helper, not a general-purpose language model. Its tests are in `test/reasoning.test.js`.
+
+
+## MARVIN SWARM (local)
+
+The Agents page can run five deterministic roles (strategy, planning, security, budget, and quality) against one goal. The roles produce findings, a shared plan, and recommendations. They are rule-based local checks, not independent language models. No network calls, background work, spending, or external actions are performed. Tests: `test/swarm.test.js`.
