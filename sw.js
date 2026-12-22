@@ -14,7 +14,7 @@ self.addEventListener('activate', event => {
 self.addEventListener('fetch', event => {
   if (event.request.method !== 'GET') return;
   if (event.request.mode === 'navigate') {
-    event.respondWith(fetch(event.request).then(response => {
+    event.respondWith(fetch(event.request).then(async response => {
       if (response.ok) {
         try {
           const cache = await caches.open(CACHE);
@@ -30,7 +30,7 @@ self.addEventListener('fetch', event => {
     }));
     return;
   }
-  event.respondWith(caches.open(CACHE).then(cache => cache.match(event.request)).then(cached => cached || fetch(event.request).then(response => {
+  event.respondWith(caches.open(CACHE).then(cache => cache.match(event.request)).then(cached => cached || fetch(event.request).then(async response => {
     if (response.ok && new URL(event.request.url).origin === self.location.origin) {
       try {
         const cache = await caches.open(CACHE);
