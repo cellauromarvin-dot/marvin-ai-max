@@ -54,6 +54,10 @@ Le prix indicatif Runway Dev est de 3,552 crédits/s en 480p, 7,104 crédits/s e
 
 L'onglet Agents permet de demander un audit IA, de stocker les propositions d'amélioration, d'utiliser le laboratoire d'évolution supervisée et de suivre les missions. Lorsque le cerveau Qwen3 local est chargé dans Discussion, le conseil multi-agents exécute quatre rôles séquentiels (chercheur, critique, ingénieur, arbitre) avec le modèle génératif sur l'appareil, en transmettant leurs analyses d'une étape à l'autre. Sans modèle chargé, il conserve un mode de secours déterministe. Les rôles partagent le même petit modèle et le même contexte : ce ne sont pas des IA indépendantes. Le conseil génère des propositions mais n'écrit ni ne publie de code. Le banc d'essai fournit un score indicatif reproductible pour suivre les progrès d'une version à l'autre. Les changements de code, connexions, dépenses et actions externes doivent rester soumis à validation humaine. Il n'y a pas d'auto-modification illimitée ni d'exécution en arrière-plan dans GitHub Pages.
 
+### Atelier de développement supervisé
+
+Dans l'onglet Agents, l'atelier de développement accepte un extrait JavaScript fourni par l'utilisateur et un objectif. Le modèle Qwen3 local peut proposer un fichier révisé, un résumé, des risques et un plan de tests. La proposition est enregistrée comme élément à examiner ; elle ne modifie pas le dépôt et n'est jamais exécutée automatiquement. Le contrôle intégré compile uniquement la syntaxe JavaScript avec le constructeur de fonction, sans exécuter le code. Il ne remplace pas les tests du projet, la revue du diff ni l'exécution dans un environnement isolé. Ne colle aucun secret ou code confidentiel dans cet atelier.
+
 ## Confidentialité et limites
 
 Les mémoires, notes, projets et propositions sont stockés localement dans le navigateur.
