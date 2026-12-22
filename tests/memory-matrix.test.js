@@ -9,3 +9,5 @@ test("refuse une image ordinaire",async()=>{const c=cover();await assert.rejects
 test("détecte une modification du contenu caché",async()=>{const e=await encodeMemoryData(sample,cover()),changed=new Uint8ClampedArray(e.pixels);changed[500]^=1;await assert.rejects(()=>decodeMemoryPixels(changed,e.width,e.height),/intégrité/i)});
 test("refuse une photo porteuse trop petite",async()=>{await assert.rejects(()=>encodeMemoryData(sample,cover(20,20)),/trop petite/i)});
 test("accepte une sauvegarde minimale",async()=>{const e=await encodeMemoryData({memories:[],notes:[],projects:[],messages:[]},cover());assert.deepEqual((await decodeMemoryPixels(e.pixels,e.width,e.height)).memories,[])});
+test("refuse une sauvegarde invalide avant de l'encoder",async()=>{await assert.rejects(()=>encodeMemoryData({memories:[],notes:[]},cover()),/Structure de sauvegarde MARVIN invalide/i)});
+test("refuse des dimensions de photo hors limites avant l'allocation",async()=>{await assert.rejects(()=>encodeMemoryData(sample,{width:8193,height:1,pixels:new Uint8ClampedArray(0)}),/Dimensions ou pixels/i)});
