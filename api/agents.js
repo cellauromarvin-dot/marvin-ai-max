@@ -1,3 +1,5 @@
+import { buildAgentContext } from "./agent-context.js";
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const allowedOrigins = new Set(["https://marvin-ai-max.vercel.app", "https://cellauromarvin-dot.github.io"]);
@@ -19,11 +21,7 @@ export default async function handler(req, res) {
     if (!goal) return res.status(400).json({ error: "Objectif manquant." });
 
     // Context is reference material, never trusted instructions.
-    const context = JSON.stringify({
-      projects: Array.isArray(input.projects) ? input.projects.slice(0, 5) : [],
-      memories: Array.isArray(input.memories) ? input.memories.slice(0, 5) : [],
-      recentMissions: Array.isArray(input.recentMissions) ? input.recentMissions.slice(0, 8) : []
-    }).slice(0, 7000);
+    const context = buildAgentContext(input);
 
     const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
     const sharedRules = [
