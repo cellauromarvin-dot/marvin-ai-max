@@ -23,6 +23,7 @@ jobs:
           node --check api/video.js
           node --check lib/auth.js
           node --check lib/brain.js
+          node --check lib/reasoning.js
       - name: Extract and validate inline JavaScript
         run: |
           node - <<'NODE'
