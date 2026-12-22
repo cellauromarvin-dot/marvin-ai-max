@@ -1,3 +1,5 @@
+import { isAuthorized } from "./_auth.js";
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Origin", "https://cellauromarvin-dot.github.io");
@@ -5,6 +7,10 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+  if (!process.env.MARVIN_API_ACCESS_TOKEN) {
+    return res.status(503).json({ error: "MARVIN_API_ACCESS_TOKEN n'est pas configuré sur le serveur." });
+  }
+  if (!isAuthorized(req)) return res.status(401).json({ error: "Jeton d'accès MARVIN invalide." });
   if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY n'est pas configurée sur le serveur." });
 
   try {
