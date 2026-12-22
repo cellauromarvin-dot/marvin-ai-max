@@ -36,6 +36,7 @@ button{border:0;border-radius:12px;background:var(--g);color:#062018;font-weight
 <script type="module" src="./lib/learning.js"></script>
 <script type="module" src="./lib/code-workshop.js"></script>
 <script type="module" src="./lib/code-review.js"></script>
+<script type="module" src="./lib/auto-evolution.js"></script>
 <script>
 const DB="marvin_ai_max_v12";let data={memories:[],notes:[],projects:[],messages:[],agents:[],knowledge:[],videoProjects:[],learning:[],learningRuns:[],codeDrafts:[],endpoint:""};const $=id=>document.getElementById(id);
 function openDB(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("state");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
@@ -337,7 +338,7 @@ function renderCodeWorkshop(){
  for(const draft of (data.codeDrafts||[]).slice(0,10)){
   const section=document.createElement("section");section.className="listitem";
   const title=document.createElement("strong");title.textContent=draft.summary||"Brouillon de code";section.append(title);
-  const meta=document.createElement("p");meta.className="small";meta.textContent=(draft.files||[]).length+" fichier(s) · "+(draft.generatedAt||"")+" · non exécuté";section.append(meta);
+  const meta=document.createElement("p");meta.className="small";meta.textContent=(draft.files||[]).length+" fichier(s) · "+(draft.generatedAt||"")+" · non exécuté"+(draft.parentDraftId?" · correction de "+draft.parentDraftId:"");section.append(meta);
   for(const file of draft.files||[]){
    const label=document.createElement("label");label.textContent=file.path;section.append(label);
    const area=document.createElement("textarea");area.readOnly=true;area.rows=8;area.value=file.content;section.append(area);
@@ -348,14 +349,49 @@ function renderCodeWorkshop(){
    download.onclick=()=>{const blob=new Blob([file.content],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.path.split("/").pop();a.click();URL.revokeObjectURL(url)};
    actions.append(copy,download);section.append(actions);
   }
-  if(draft.review){const reviewBox=document.createElement("div");reviewBox.className="hint muted";reviewBox.textContent="Analyse statique : "+draft.review.status+" · "+draft.review.filesReviewed+" fichier(s) · "+(draft.review.hasTests?"tests présents":"tests manquants")+" · code non exécuté";section.append(reviewBox);for(const finding of draft.review.findings||[]){const item=document.createElement("p");item.className="small";item.textContent=(finding.severity==="block"?"BLOQUÉ":"À vérifier")+" — "+finding.path+" : "+finding.message;section.append(item)}}
+  if(draft.review){
+   const reviewBox=document.createElement("div");reviewBox.className="hint muted";reviewBox.textContent="Analyse statique : "+draft.review.status+" · "+draft.review.filesReviewed+" fichier(s) · "+(draft.review.hasTests?"tests présents":"tests manquants")+" · code non exécuté";section.append(reviewBox);
+   for(const finding of draft.review.findings||[]){const item=document.createElement("p");item.className="small";item.textContent=(finding.severity==="block"?"BLOQUÉ":"À vérifier")+" — "+finding.path+" : "+finding.message;section.append(item)}
+  }
+  if(draft.evolutionAssessment){
+   const assessment=document.createElement("div");assessment.className="hint muted";
+   assessment.textContent="AUTO-EVOLUTION : "+draft.evolutionAssessment.status+" · fichiers modifiés : "+draft.evolutionAssessment.changedFiles.length+" · tests présents : "+(draft.evolutionAssessment.hasTests?"oui":"non")+" · tests exécutés : non · validation humaine obligatoire";section.append(assessment);
+  }
   for(const [heading,items] of [["Tests proposés",draft.tests],["Points à vérifier",draft.risks]]){
    if(!Array.isArray(items)||!items.length)continue;
    const h=document.createElement("p");h.className="small";h.textContent=heading;section.append(h);
    const ul=document.createElement("ul");for(const item of items){const li=document.createElement("li");li.textContent=item;ul.append(li)}section.append(ul);
   }
+  if(!draft.parentDraftId){
+   const repair=document.createElement("button");repair.type="button";repair.className="secondary";repair.textContent="Tenter une correction avec MARVIN";
+   repair.onclick=()=>requestCodeRepair(draft,repair);section.append(repair);
+  }
   host.append(section);
  }
+}
+async function requestCodeRepair(draft,button){
+ const status=$("codeWorkshopStatus");
+ if(!data.endpoint){status.textContent="Configure d'abord le serveur IA dans Réglages.";return}
+ let parsed;try{parsed=new URL(data.endpoint);if(parsed.protocol!=="https:"||parsed.username||parsed.password)throw Error()}catch{status.textContent="L'adresse du serveur doit être une URL HTTPS valide.";return}
+ const token=$("gatewayToken").value.trim();if(!token){status.textContent="Saisis ton jeton d'accès dans Réglages.";return}
+ if(!window.MARVIN_AUTO_EVOLUTION){status.textContent="Le moteur AUTO-EVOLUTION n'est pas chargé. Recharge la page.";return}
+ button.disabled=true;status.textContent="MARVIN analyse les alertes et prépare une correction…";
+ try{
+  const request=window.MARVIN_AUTO_EVOLUTION.buildRepairRequest({draft});
+  let base=parsed.href;while(base.endsWith("/"))base=base.slice(0,-1);
+  const response=await fetch(base+"/code",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify(request)});
+  const payload=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(payload.error||("Erreur serveur HTTP "+response.status));
+  const checked=window.MARVIN_CODE_WORKSHOP.validateCodeDraft(payload);
+  const review=window.MARVIN_CODE_REVIEW.reviewCodeDraft(checked);
+  const assessment=window.MARVIN_AUTO_EVOLUTION.assessRepairCandidate({original:draft,candidate:checked});
+  const candidate={...checked,review,evolutionAssessment:assessment,parentDraftId:draft.id,repairAttempt:1,id:"repair-"+Date.now().toString(36),generatedAt:payload.generatedAt||new Date().toISOString()};
+  data.codeDrafts=[candidate,...(data.codeDrafts||[])].slice(0,10);
+  data.agents.unshift(rec("MARVIN AUTO-EVOLUTION — correction proposée",candidate.summary+"\nÉvaluation : "+assessment.status+"\nFichiers modifiés : "+assessment.changedFiles.join(", ")+"\nTests présents : "+(assessment.hasTests?"oui":"non")+"\nAucun code exécuté ; revue humaine obligatoire.",{status:"À examiner",kind:"auto-evolution",roles:"MARVIN AUTO-EVOLUTION"}));
+  await save();renderCodeWorkshop();
+  status.textContent="Correction proposée et analysée ("+assessment.status+"). Aucun test exécuté, aucun fichier du dépôt modifié.";
+ }catch(error){status.textContent=error.message||"Impossible de préparer la correction."}
+ finally{button.disabled=false}
 }
 $("generateCode").onclick=async()=>{
  const button=$("generateCode"),goal=$("codeGoal").value.trim(),context=$("codeContext").value.trim();
