@@ -98,3 +98,14 @@ Cette branche contient l'audit, le plan de travail, un contrôle Bearer token pa
 - Aucun réseau, aucun coût, aucune modification automatique du code.
 - Tests unitaires dans `test/lab.test.js`, contrôle syntaxique CI et cache PWA v38.
 - Limite : mesure de conformité à des règles fixes, pas une mesure d'intelligence générale ni une certification de sécurité.
+
+
+## Livraison — MARVIN MEMORY 2.0
+
+- Ajout de `lib/memory-v2.js` pour l'analyse locale des doublons potentiels et des métadonnées manquantes.
+- Avertissement à l'enregistrement lorsqu'un titre ou un contenu ressemble à une mémoire existante ; l'utilisateur garde le choix.
+- Analyse affichée dans l'onglet Mémoire ; aucune fusion ni suppression automatique.
+- Sauvegarde JSON versionnée (schéma 2, date et compteurs) et validation des collections/champs avant import.
+- Limite de taille d'import : 10 Mo ; l'import conserve la confirmation préalable et remplace les données selon le comportement existant.
+- Tests unitaires dans `test/memory-v2.test.js`, contrôle syntaxique CI et cache PWA v39.
+- Limite : détection heuristique de similarité, pas une compréhension sémantique ni une détection garantie des contradictions.
