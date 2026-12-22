@@ -104,3 +104,10 @@ Chaque brouillon généré passe dans une analyse statique locale qui repère qu
 A manually triggered GitHub Actions workflow (`.github/workflows/marvin-candidate-sandbox.yml`) runs the repository unit tests and JavaScript syntax checks on a disposable GitHub-hosted runner. It is intended for a reviewed candidate already committed to a development branch. The workflow has read-only repository permissions, does not persist checkout credentials, provides no application secrets, and has a five-minute job limit.
 
 This is a constrained test runner, not a hardened execution sandbox: outbound network access is not disabled, and tests execute code from the selected branch. Only run code that has passed static review and that you are willing to execute on a temporary CI runner. A green result is evidence that the current tests passed, not proof of security or correctness. No merge or deployment is performed.
+
+
+## MARVIN AUTO-EVOLUTION — correction supervisée
+
+Chaque brouillon racine de l'atelier de code peut demander une tentative de correction au moteur distant. Le client transmet un contexte borné contenant des extraits de fichiers, les alertes statiques et, lorsque fournis, des échecs de tests. Le serveur génère un nouveau brouillon via la route authentifiée `POST /api/code`. Le nouveau brouillon est validé, analysé statiquement et comparé à la version d'origine ; les fichiers modifiés et ajoutés sont indiqués.
+
+Cette boucle ne lance pas elle-même les tests, ne modifie aucun fichier du dépôt, ne crée aucun commit et ne publie rien. Le brouillon corrigé reste une proposition. Une revue humaine est obligatoire avant de le télécharger, de le placer dans une branche, ou de le soumettre au workflow CI. Une génération/correction distante peut être facturée par le fournisseur OpenAI. Le contexte transmis est limité, mais peut contenir des extraits du code : ne pas y inclure de secrets ou de données sensibles.
