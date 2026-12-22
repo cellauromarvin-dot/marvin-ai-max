@@ -1,7 +1,7 @@
 import RunwayML from "@runwayml/sdk";
 import { timingSafeEqual } from "node:crypto";
 
-const ORIGIN = "https://cellauromarvin-dot.github.io";
+const ALLOWED_ORIGINS = new Set(["https://marvin-ai-max.vercel.app", "https://cellauromarvin-dot.github.io"]);
 const RATES = Object.freeze({ "480p": 3.552, "720p": 7.104, "1080p": 14.208 });
 const RATIOS = new Set(["9:16", "16:9", "1:1"]);
 
@@ -29,7 +29,9 @@ function client() {
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
-  res.setHeader("Access-Control-Allow-Origin", ORIGIN);
+  const origin = req.headers.origin;
+  if (ALLOWED_ORIGINS.has(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
+  res.setHeader("Vary", "Origin");
   res.setHeader("Access-Control-Allow-Methods", "GET, POST, OPTIONS");
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(204).end();
