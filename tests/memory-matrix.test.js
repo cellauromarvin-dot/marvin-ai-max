@@ -27,7 +27,7 @@ test("détecte une altération des pixels", async () => {
   await assert.rejects(() => decodeMemoryPixels(changed, encoded.width, encoded.height), /intégrité/i);
 });
 
-test("refuse une sauvegarde dont la structure est incomplète", async () => {
+test("accepte une sauvegarde minimale avec les collections requises", async () => {
   const encoded = await encodeMemoryData({ memories: [], notes: [], projects: [], messages: [] });
   const restored = await decodeMemoryPixels(encoded.pixels, encoded.width, encoded.height);
   assert.deepEqual(restored.memories, []);
