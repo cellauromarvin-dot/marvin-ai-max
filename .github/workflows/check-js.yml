@@ -17,6 +17,8 @@ jobs:
             node --check "$file"
             echo "$file syntax OK"
           done
+      - name: Validate PWA manifest JSON
+        run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8')); console.log('manifest.webmanifest JSON OK')"
       - name: Extract and validate inline JavaScript in app pages
         run: |
           node --input-type=commonjs - <<'NODE'
