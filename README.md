@@ -47,3 +47,8 @@ L'onglet Agents permet de demander un audit IA, de stocker les propositions d'am
 Les mémoires, notes, projets et propositions sont stockés localement dans le navigateur. Lorsqu'une question est envoyée au moteur distant, le message et les extraits de mémoire pertinents sont transmis au serveur puis au fournisseur IA. Ne pas enregistrer de mots de passe, données bancaires ou informations sensibles. Configure des limites de dépenses et de débit chez le fournisseur IA avant toute utilisation régulière.
 
 Le mode local reste utilisable sans clé API. Le moteur distant nécessite un déploiement serveur et une clé API facturée selon l'usage. MARVIN AI MAX ne mine pas de cryptomonnaie et ne génère pas automatiquement de revenus.
+
+
+## MARVIN REASONING (local)
+
+The Agents page includes a deterministic local planner. It converts a goal and optional context into bounded steps, acceptance checks, assumptions, and risk warnings. It makes no network calls and performs no actions. It is a rule-based helper, not a general-purpose language model. Its tests are in `test/reasoning.test.js`.
