@@ -43,3 +43,26 @@ test("reports six agents separately from eight model calls", async () => {
     else process.env.OPENAI_API_KEY = previousKey;
   }
 });
+
+test("refuses remote execution when the server key is missing", async () => {
+  const previousKey = process.env.OPENAI_API_KEY;
+  const previousFetch = globalThis.fetch;
+  let calls = 0;
+  delete process.env.OPENAI_API_KEY;
+  globalThis.fetch = async () => {
+    calls += 1;
+    throw new Error("fetch must not be called without a key");
+  };
+
+  try {
+    const res = responseRecorder();
+    await handler({ method: "POST", headers: {}, body: { goal: "Test sans clé" } }, res);
+    assert.equal(res.result.statusCode, 503);
+    assert.match(res.result.body.error, /OPENAI_API_KEY/);
+    assert.equal(calls, 0);
+  } finally {
+    globalThis.fetch = previousFetch;
+    if (previousKey === undefined) delete process.env.OPENAI_API_KEY;
+    else process.env.OPENAI_API_KEY = previousKey;
+  }
+});
