@@ -4,7 +4,7 @@ Assistant personnel installable sur iPhone (PWA), avec mémoire locale, notes, p
 
 ## Site public
 
-Le frontend est publié sur GitHub Pages : https://cellauromarvin-dot.github.io/marvin-ai-max/
+Le frontend est publié sur Vercel : https://marvin-ai-max.vercel.app
 
 GitHub Pages héberge les fichiers statiques. Il ne peut pas exécuter les routes serveur dans `api/`. Le moteur IA nécessite donc un hébergement serveur séparé.
 
