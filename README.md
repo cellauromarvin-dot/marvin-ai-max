@@ -58,6 +58,12 @@ L'onglet Agents permet de demander un audit IA, de stocker les propositions d'am
 
 Les mémoires, notes, projets et propositions sont stockés localement dans le navigateur.
 
+### Mémoire documentaire extensible
+
+Les connaissances documentaires sont désormais migrées vers un magasin IndexedDB dédié, avec un enregistrement par fragment et des index sur les sujets et les URL. Cela évite de conserver toute la bibliothèque dans l'enregistrement principal de l'application et facilite une évolution future vers la pagination et la recherche par lots. Les anciennes bibliothèques sont migrées automatiquement à l'ouverture, sans supprimer les données. Le cerveau local récupère aussi quelques extraits pertinents pour les intégrer au contexte de réponse.
+
+Limite actuelle : l'application charge encore les fragments documentaires en mémoire vive pour ses écrans et outils existants. La capacité reste donc limitée par le quota de stockage et la mémoire du navigateur/appareil ; ce n'est pas une mémoire infinie ni encore une architecture serveur distribuée. La prochaine étape sera la consultation paginée et la recherche directement dans le magasin, sans charger toute la bibliothèque.
+
 ### Sauvegarde Memory Matrix en image
 
 Dans l’onglet Mémoire, choisis une photo porteuse puis MARVIN cache la sauvegarde dans les bits de poids faible des canaux RGB (stéganographie LSB). Les 7 bits supérieurs de chaque canal sont préservés ; la sortie PNG est donc visuellement très proche de l’originale. Le format inclut une empreinte SHA-256 et la restauration vérifie l’intégrité avant de proposer le remplacement des données locales. Ce procédé masque les données mais ne les chiffre pas : garde le PNG privé. La capacité dépend de la taille de la photo (3 bits par pixel, avant l’en-tête) et la charge utile est limitée à 4 Mio. Le PNG ne doit pas être recompressé ou modifié ; pour les sauvegardes volumineuses, utilise l’export JSON. Lorsqu'une question est envoyée au moteur distant, le message et les extraits de mémoire pertinents sont transmis au serveur puis au fournisseur IA. Ne pas enregistrer de mots de passe, données bancaires ou informations sensibles. Configure des limites de dépenses et de débit chez le fournisseur IA avant toute utilisation régulière.
