@@ -30,6 +30,14 @@ button{border:0;border-radius:12px;background:var(--g);color:#062018;font-weight
 </main><nav class="tabs" style="grid-template-columns:repeat(8,minmax(0,1fr))"><button class="tab active" data-page="home" onclick="go('home')">Accueil</button><button class="tab" data-page="chat" onclick="go('chat')">Chat</button><button class="tab" data-page="memory" onclick="go('memory')">Mémoire</button><button class="tab" data-page="projects" onclick="go('projects')">Projets</button><button class="tab" data-page="agents" onclick="go('agents')">Agents</button><button class="tab" data-page="knowledge" onclick="go('knowledge')">Savoir</button><button class="tab" data-page="videoStudio" onclick="go('videoStudio')">Studio</button><button class="tab" data-page="settings" onclick="go('settings')">Réglages</button></nav>
 <script>
 const DB="marvin_ai_max_v12";let data={memories:[],notes:[],projects:[],messages:[],agents:[],knowledge:[],videoProjects:[],endpoint:"",localOnly:true,agentLessons:[]};const $=id=>document.getElementById(id);
+function removeLeakedSourceText(root=document.body){
+ const marker=/async function buildVideoProject|function buildLocalVideoPlan|narrationStyle.{0,30}musicMood|askRemoteVideoPlan|quote[.]usd.{0,30}videoMarkup|videoMarkup.{0,30}quote[.]usd|button[.]disabled.{0,80}status[.]textContent/i;
+ const walker=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);const remove=[];let node;
+ while((node=walker.nextNode()))if(marker.test(node.nodeValue||""))remove.push(node);
+ for(const textNode of remove)textNode.parentNode?.removeChild(textNode);
+ return remove.length;
+}
+
 function openDB(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("state");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
 async function load(){try{let d=await openDB(),v=await new Promise((ok,no)=>{let r=d.transaction("state","readonly").objectStore("state").get("main");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)});if(v)data={...data,...v};d.close()}catch(e){console.error(e)}if(typeof data.localOnly!=="boolean")data.localOnly=true;if(!Array.isArray(data.agentLessons))data.agentLessons=[];data.agents=Array.isArray(data.agents)?data.agents:[];data.knowledge=Array.isArray(data.knowledge)?data.knowledge:[];data.videoProjects=Array.isArray(data.videoProjects)?data.videoProjects:[];
 const leakedCodePattern=/(?:async function buildVideoProject|function buildLocalVideoPlan|narrationStyle, musicMood et scenes|button\\.disabled=true;status\\.textContent=|askRemoteVideoPlan\\(prompt\\)|videoMarkup\\+|quote\\.usd\\+["'])/i;
@@ -193,15 +201,24 @@ function safeVideoUrl(value){
 function renderVideoProjects(){
  const host=$("videoProjectList");if(!host)return;
  const projects=Array.isArray(data.videoProjects)?data.videoProjects:[];
- if(!projects.length){host.innerHTML='<div class="empty">Aucun projet vidéo pour le moment.</div>';return}
- host.innerHTML=projects.map(project=>{
+ host.replaceChildren();
+ if(!projects.length){const empty=document.createElement("div");empty.className="empty";empty.textContent="Aucun projet vidéo pour le moment.";host.append(empty);return}
+ for(const project of projects){
+  const card=document.createElement("div");card.className="card video-project-card";card.dataset.projectId=String(project.id||"");
   const plan=project.plan||{},scenes=Array.isArray(plan.scenes)?plan.scenes:[];
-  const duration=Math.min(60,Math.max(3,Math.round(Number(project.durationSeconds)||30)));
-  const resolution=project.videoResolution||"720p",quote=videoEstimate(duration,resolution),url=safeVideoUrl(project.videoUrl);
-  const sceneMarkup=scenes.map(scene=>'<div class="listitem"><strong>Scène '+esc(scene.number)+' · '+esc(String(scene.durationSeconds||0))+' s</strong><div class="muted">'+esc(scene.visualPrompt||"")+'</div>'+(scene.narration?'<p class="small">Voix off : '+esc(scene.narration)+'</p>':'')+(scene.onScreenText?'<p class="small">Texte écran : '+esc(scene.onScreenText)+'</p>':'')+'</div>').join("");
-  const videoMarkup=url?'<div class="card"><video controls playsinline preload="metadata" style="width:100%;border-radius:12px" src="'+esc(url)+'"></video><p class="small"><a href="'+esc(url)+'" target="_blank" rel="noopener noreferrer">Ouvrir / enregistrer la vidéo</a></p><p class="muted small">Télécharge le MP4 rapidement et conserve-le dans Photos ou Fichiers.</p></div>':"";
-  return '<div class="card video-project-card" data-project-id="'+esc(project.id)+'"><strong>'+esc(plan.title||project.idea||"Projet vidéo")+'</strong><p class="muted">'+esc(plan.synopsis||project.idea||"")+'</p><div class="small">'+esc(project.formatLabel||project.format||"Format")+' · '+esc(String(project.durationSeconds||60))+' s · '+esc(project.styleLabel||"Style")+'</div><div class="hint muted">'+esc(plan.globalStyle||"")+'</div>'+sceneMarkup+'<div class="card"><label>Qualité du MP4 payant</label><select data-video-resolution><option value="480p" '+(resolution==="480p"?"selected":"")+'>480p · économique</option><option value="720p" '+(resolution==="720p"?"selected":"")+'>720p · recommandé</option><option value="1080p" '+(resolution==="1080p"?"selected":"")+'>1080p · haute définition</option></select><p class="small" data-video-cost>Rendu IA payant : '+duration+' s · estimation $'+quote.usd+' ('+quote.credits+' crédits).</p><button data-video-action="free" class="secondary" type="button">Créer gratuitement · sans crédits</button><button data-video-action="generate" '+(project.videoProcessing?"disabled":"")+' type="button">MP4 IA payant · env. $'+quote.usd+'</button></div>'+videoMarkup+'<div class="actions"><button class="secondary" data-video-action="copy" type="button">Copier les prompts</button><button class="secondary" data-video-action="export" type="button">Exporter le dossier</button></div><p class="small video-project-status" role="status">'+esc(project.videoStatus||"Storyboard prêt. Aucun rendu lancé.")+'</p></div>';
- }).join("");
+  const heading=document.createElement("strong");heading.textContent=plan.title||project.idea||"Projet vidéo";card.append(heading);
+  const synopsis=document.createElement("p");synopsis.className="muted";synopsis.textContent=plan.synopsis||project.idea||"";card.append(synopsis);
+  const meta=document.createElement("div");meta.className="small";meta.textContent=(project.formatLabel||project.format||"Format")+" · "+String(project.durationSeconds||60)+" s · "+(project.styleLabel||"Style");card.append(meta);
+  const style=document.createElement("div");style.className="hint muted";style.textContent=plan.globalStyle||"";card.append(style);
+  for(const scene of scenes){const item=document.createElement("div");item.className="listitem";const title=document.createElement("strong");title.textContent="Scène "+String(scene.number||"")+" · "+String(scene.durationSeconds||0)+" s";item.append(title);const visual=document.createElement("div");visual.className="muted";visual.textContent=scene.visualPrompt||"";item.append(visual);if(scene.narration){const p=document.createElement("p");p.className="small";p.textContent="Voix off : "+scene.narration;item.append(p)}if(scene.onScreenText){const p=document.createElement("p");p.className="small";p.textContent="Texte écran : "+scene.onScreenText;item.append(p)}card.append(item)}
+  const controls=document.createElement("div");controls.className="card";const label=document.createElement("label");label.textContent="Qualité du MP4 payant";controls.append(label);
+  const select=document.createElement("select");select.dataset.videoResolution="";for(const [value,title] of [["480p","480p · économique"],["720p","720p · recommandé"],["1080p","1080p · haute définition"]]){const option=document.createElement("option");option.value=value;option.textContent=title;option.selected=(project.videoResolution||"720p")===value;select.append(option)}controls.append(select);
+  const duration=Math.min(60,Math.max(3,Math.round(Number(project.durationSeconds)||30))),quote=videoEstimate(duration,project.videoResolution||"720p");const cost=document.createElement("p");cost.className="small";cost.dataset.videoCost="";cost.textContent="Rendu IA payant : "+duration+" s · estimation $"+quote.usd+" ("+quote.credits+" crédits).";controls.append(cost);
+  for(const [action,title,cls] of [["free","Créer gratuitement · sans crédits","secondary"],["generate","MP4 IA payant · env. $"+quote.usd,""]]){const button=document.createElement("button");button.type="button";button.dataset.videoAction=action;button.textContent=title;if(cls)button.className=cls;if(action==="generate"&&project.videoProcessing)button.disabled=true;controls.append(button)}card.append(controls);
+  if(project.videoUrl){const url=safeVideoUrl(project.videoUrl);if(url){const video=document.createElement("video");video.controls=true;video.playsInline=true;video.preload="metadata";video.style.width="100%";video.src=url;card.append(video)}}
+  const actions=document.createElement("div");actions.className="actions";for(const [action,title] of [["copy","Copier les prompts"],["export","Exporter le dossier"]]){const button=document.createElement("button");button.type="button";button.className="secondary";button.dataset.videoAction=action;button.textContent=title;actions.append(button)}card.append(actions);
+  const status=document.createElement("p");status.className="small video-project-status";status.setAttribute("role","status");status.textContent=project.videoStatus||"Storyboard prêt. Aucun rendu lancé.";card.append(status);host.append(card);
+ }
 }
 
 function buildLocalVideoPlan({idea,formatLabel,durationSeconds,styleLabel,audience}){
@@ -550,6 +567,9 @@ $("knowledgeSearch").onclick=()=>collectKnowledge($("knowledgeQuery").value.trim
 $("knowledgeExplorePack").onclick=async()=>{const b=$("knowledgeExplorePack");if(b.disabled)return;const topics=["mathématiques fondamentales et statistiques","physique et astronomie","chimie et matériaux","biologie et génétique","médecine et santé publique","informatique et programmation","intelligence artificielle et apprentissage automatique","robotique et cybersécurité","histoire et civilisations","géographie et climat","énergie et génie thermique","économie et environnement"];b.disabled=true;$("knowledgeSearch").disabled=true;let done=0,failed=[];try{for(const topic of topics){$("knowledgeQuery").value=topic;try{await collectKnowledge(topic);done++}catch(e){failed.push(topic+": "+e.message)}}$("knowledgeStatus").textContent="Parcours terminé : "+done+"/"+topics.length+" domaines explorés. Chaque recherche interroge Wikipédia, Wikidata, OpenAlex et Crossref. "+(failed.length?"Échecs : "+failed.join(" ; "):"Toutes les recherches ont été tentées.")+" Total : "+data.knowledge.length+" fragments enregistrés."}finally{b.disabled=false;$("knowledgeSearch").disabled=false}};
 
 renderKnowledge();
+removeLeakedSourceText();
+if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",()=>removeLeakedSourceText());
+if(window.MutationObserver){const sourceCleaner=new MutationObserver(()=>removeLeakedSourceText());sourceCleaner.observe(document.body,{childList:true,subtree:true});}
 load();
 </script><script>if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker:",err)));}</script>
 </body></html>
