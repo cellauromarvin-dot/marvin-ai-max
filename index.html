@@ -95,30 +95,49 @@ function reasonWithKnowledge(question,items){
  return "Analyse structurée de MARVIN\n\nQuestion : "+question+"\n\n1. Éléments retrouvés\n"+points.join("\n\n")+"\n\n2. Couverture de la question\n"+Math.round(coverage*100)+" % des mots-clés retenus apparaissent dans les passages sélectionnés.\n\n3. Comparaison et contradictions\n"+comparison+"\n"+balance+"\n\n4. Conclusion prudente\n"+confidence+"\n\n"+next;
 }
 
-function localAnswer(q,found){
- const raw=String(q||"").trim(),n=norm(raw),k=retrieveKnowledge(raw),m=Array.isArray(data.memories)?data.memories:[],projects=Array.isArray(data.projects)?data.projects:[],notes=Array.isArray(data.notes)?data.notes:[];
- const has=(...words)=>words.some(w=>n.includes(norm(w)));
- if(/^(bonjour|salut|coucou|hello|bonsoir|hey)\b/.test(n))return "Salut ! 😊 Je suis MARVIN. Je peux discuter, retrouver tes connaissances, consulter tes projets et t'aider à préparer des actions. Qu'est-ce qu'on fait ensemble ?";
- if(has("merci","super merci","je te remercie"))return "Avec plaisir ! 😊 Je suis là pour t'aider. Tu veux qu'on continue ?";
- if(/^(comment vas tu|comment tu vas|ca va|ça va|comment allez vous|tu vas bien|comment te sens tu)\b/.test(n))return "Ça va très bien, merci ! 😊 Je suis prêt à t'aider et à faire avancer MARVIN AI MAX. Et toi, comment ça va ?";
- if(/^(tu es qui|tu fais quoi|tu peux parler|on discute)\b/.test(n))return "Je suis MARVIN, ton assistant. Je peux discuter avec toi, retrouver tes informations et t'aider à organiser tes idées. 😊";
- if(/^(bonne nuit|bonne soirée|bonne soiree)\b/.test(n))return "Bonne soirée à toi ! 😊 À bientôt pour continuer à faire évoluer MARVIN.";
- if(/^(au revoir|a plus|à plus|a bientôt|à bientôt)\b/.test(n))return "À bientôt ! 😊 Je serai prêt à reprendre quand tu reviendras.";
- if(has("qui es tu","qui est tu","présente toi","presente toi"))return "Je suis MARVIN AI MAX, ton assistant personnel. Je peux chercher dans ta mémoire locale, exploiter MARVIN BRAIN, analyser tes projets et organiser des missions. Mon mode local utilise des règles et tes données enregistrées ; il ne possède pas encore la compréhension générale d'un grand modèle de langage.";
- if(has("que peux tu faire","qu'est ce que tu peux faire","comment utiliser","aide moi","aide"))return "Je peux t'aider à retrouver tes mémoires, notes et projets, analyser les connaissances de MARVIN BRAIN, préparer des plans et gérer des missions. Tu peux aussi me demander de mémoriser une information en commençant par « Retiens que… ». Pour répondre à toutes les questions comme ChatGPT, il me faudra un véritable modèle de langage.";
- if(has("quelle heure","date du jour","on est quel jour"))return "Date et heure de cet appareil : "+new Date().toLocaleString("fr-FR")+".";
- if(/^(souviens toi|souviens-toi|memorise|mémorise|retiens)\b/.test(n)){let body=raw.replace(/^(souviens[- ]toi|memorise|mémorise|retiens)( de moi)?( que)?\s*/i,"").trim();if(body.length<3)return "Précise ce que tu veux que je retienne.";data.memories.unshift(rec("Information retenue",body,{category:"Personnel"}));save();return "C'est enregistré dans la mémoire de cet appareil : "+body;}
- if(has("qui suis je","que sais tu sur moi","qu'est ce que tu sais sur moi"))return m.length?"Voici ce que j'ai en mémoire :\n\n"+m.slice(0,8).map(x=>"• "+x.title+" : "+x.body).join("\n\n"):"Je n'ai pas encore d'informations personnelles enregistrées.";
- if(has("mes projets","mes projet","projet en cours","où en est mon projet"))return projects.length?"Voici tes projets :\n\n"+projects.slice(0,8).map(x=>"• "+x.title+" — "+(x.status||"Sans statut")+"\n"+(x.body||"")).join("\n\n"):"Tu n'as pas encore de projet enregistré.";
- if(has("mes notes","mes note"))return notes.length?"Voici tes notes récentes :\n\n"+notes.slice(0,8).map(x=>"• "+x.title+" : "+x.body).join("\n\n"):"Tu n'as pas encore de note enregistrée.";
- if(has("combien de connaissance","combien de connaissances","combien de sources","ta mémoire","ta memoire")){let sources=new Set((data.knowledge||[]).map(x=>x.url).filter(Boolean));return "MARVIN BRAIN contient actuellement "+(data.knowledge||[]).length+" fragments, provenant de "+sources.size+" URL de source distinctes.";}
- if(has("plan","organise","étapes","etapes","comment faire","lancer","améliore","ameliore")){let steps=["Définir le résultat attendu et les contraintes.","Découper le travail en petites tâches vérifiables.","Réaliser la première tâche avec les informations disponibles.","Vérifier le résultat et noter les points bloquants.","Enregistrer la prochaine action dans le plan des agents."];let plan="Voici une première méthode pour : "+raw+"\n\n"+steps.map((x,i)=>(i+1)+". "+x).join("\n");if(found.length)plan+="\n\nContexte retrouvé : "+found.slice(0,3).map(x=>x.title).join(", ")+".";
- return plan;}
- if(k.length)return reasonWithKnowledge(raw,k);
- if(found.length)return "J'ai retrouvé dans ta mémoire locale :\n\n"+found.slice(0,5).map(x=>"• "+x.kind+" — "+x.title+"\n"+x.body).join("\n\n");
- return "Je n'ai pas encore trouvé de réponse fiable dans ma mémoire locale. Tu peux lancer une recherche sur ce sujet dans l'onglet Savoir pour enrichir MARVIN BRAIN. Je préfère te dire quand je ne sais pas plutôt que d'inventer une réponse. Pour discuter librement sur tous les sujets, il faudra ensuite connecter un véritable modèle de langage.";
+function evaluateArithmetic(expression){
+ const source=String(expression||"").replace(/,/g,".").replace(/×/g,"*").replace(/÷/g,"/").replace(/−/g,"-").replace(/\s+/g,"");
+ if(!source||source.length>100||!/^[0-9.+*\/()%-]+$/.test(source))return null;
+ let i=0;
+ function expr(){let v=term();while(source[i]==="+"||source[i]==="-"){const op=source[i++],r=term();v=op==="+"?v+r:v-r}return v}
+ function term(){let v=factor();while(source[i]==="*"||source[i]==="/"||source[i]==="%"){const op=source[i++],r=factor();if(op==="/"&&r===0)throw Error("division par zéro");v=op==="*"?v*r:op==="/"?v/r:v%r}return v}
+ function factor(){if(source[i]==="+"){i++;return factor()}if(source[i]==="-"){i++;return -factor()}if(source[i]==="("){i++;const v=expr();if(source[i++]!==")")throw Error("parenthèse manquante");return v}let start=i;while(/[0-9.]/.test(source[i]||""))i++;if(start===i)throw Error("nombre attendu");const v=Number(source.slice(start,i));if(!Number.isFinite(v))throw Error("nombre invalide");return v}
+ try{const value=expr();if(i!==source.length||!Number.isFinite(value))return null;return value}catch{return null}
 }
-
+function localPlan(q,found){
+ const topic=q.trim(),lower=norm(topic),steps=[];
+ if(/video|film|tiktok|reel|youtube/.test(lower))steps.push("Définir le public, le format et la durée.","Écrire une accroche forte dès les premières secondes.","Découper l'histoire en scènes courtes et cohérentes.","Préparer images, dialogues, musique et sous-titres.","Exporter un premier essai, le regarder puis corriger.");
+ else if(/entreprise|sarl|auto.?entrepreneur|client|chantier|facture/.test(lower))steps.push("Clarifier le résultat attendu, le client et les délais.","Lister coûts, matériel, heures et obligations.","Vérifier les documents et points réglementaires.","Préparer un devis ou un plan d'action détaillé.","Suivre paiements, risques et prochaine échéance.");
+ else if(/maison|travaux|reparer|réparer|voiture|panne/.test(lower))steps.push("Décrire précisément le symptôme et le modèle.","Séparer les vérifications simples des opérations à risque.","Identifier les pièces et outils nécessaires.","Comparer les solutions et leur coût.","Tester le résultat et contrôler les risques résiduels.");
+ else steps.push("Définir le résultat attendu.","Rassembler les informations et contraintes.","Découper le travail en étapes vérifiables.","Réaliser la première action faisable maintenant.","Vérifier le résultat et choisir la suite.");
+ return "Plan d'action pour : "+topic+"\n\n"+steps.map((x,i)=>(i+1)+". "+x).join("\n")+(found.length?"\n\nContexte retrouvé : "+found.slice(0,3).map(x=>x.title).join(", ")+".":"");
+}
+function localAnswer(q,found){
+ const raw=String(q||"").trim(),n=norm(raw),m=data.memories||[],projects=data.projects||[],notes=data.notes||[],history=data.messages||[];
+ const has=(...words)=>words.some(w=>n.includes(norm(w)));
+ const previousUser=[...history].reverse().find(x=>x.role==="user"&&x.text&&x.text!==raw);
+ const followup=/^(et ensuite|ensuite|continue|vas-y|vasy|oui|non|pourquoi|comment ca|comment ça|et apres|et après|fais le|fais-le)[.!? ]*$/i.test(raw);
+ if(/^(bonjour|salut|coucou|hello|bonsoir|hey)\b/.test(n))return "Salut ! 😊 Je suis MARVIN. Je peux retrouver tes informations, faire des calculs, construire des plans et organiser tes projets. Le mode local fonctionne sans crédit API ; je préfère reconnaître mes limites plutôt que d'inventer.";
+ if(/^(merci|super merci|je te remercie)\b/.test(n))return "Avec plaisir ! 😊 On continue quand tu veux.";
+ if(has("qui es tu","qui est tu","présente toi","presente toi"))return "Je suis MARVIN AI MAX, ton assistant personnel. Je peux utiliser ta mémoire locale, retrouver tes notes et projets, analyser MARVIN BRAIN, faire des calculs et construire des plans. Je ne suis pas un grand modèle de langage embarqué : je ne prétends pas connaître ce qui n'est pas dans mes données.";
+ if(has("que peux tu faire","qu'est ce que tu peux faire","aide moi","aide"))return "Je peux retrouver tes mémoires, notes et projets ; répondre avec MARVIN BRAIN ; faire des calculs ; organiser un projet ; préparer des scénarios ; et conserver une information si tu écris « Retiens que… ». Ces fonctions sont gratuites et locales. La discussion générale de niveau ChatGPT demande un vrai modèle de langage.";
+ if(has("quelle heure","date du jour","on est quel jour","quelle date"))return "Date et heure de cet appareil : "+new Date().toLocaleString("fr-FR")+".";
+ if(/^(souviens toi|souviens-toi|memorise|mémorise|retiens|garde en mémoire|garde en memoire)\b/.test(n)){const body=raw.replace(/^(souviens[- ]toi|memorise|mémorise|retiens|garde en mémoire|garde en memoire)( de moi)?( que)?\s*/i,"").trim();if(body.length<3)return "Précise l'information à conserver.";data.memories.unshift(rec("Information retenue",body,{category:"Préférence"}));save();return "C'est enregistré dans la mémoire de cet appareil :\n"+body;}
+ if(has("qui suis je","que sais tu sur moi","qu'est ce que tu sais sur moi"))return m.length?"Voici les informations enregistrées :\n\n"+m.slice(0,12).map(x=>"• "+x.title+" : "+x.body).join("\n\n"):"Je n'ai pas encore d'informations personnelles enregistrées.";
+ if(has("mes projets","mes projet","projet en cours"))return projects.length?projects.slice(0,10).map(x=>"• "+x.title+" — "+(x.status||"Sans statut")+"\n"+(x.body||"")).join("\n\n"):"Tu n'as pas encore de projet enregistré.";
+ if(has("mes notes","mes note"))return notes.length?notes.slice(0,10).map(x=>"• "+x.title+" : "+x.body).join("\n\n"):"Tu n'as pas encore de note enregistrée.";
+ if(has("combien de connaissances","combien de sources","ta mémoire","ta memoire"))return "MARVIN BRAIN contient "+(data.knowledge||[]).length+" fragments issus de "+new Set((data.knowledge||[]).map(x=>x.url).filter(Boolean)).size+" URL distinctes.";
+ const math=raw.match(/(?:combien font|calcule|calculer|fais le calcul de|résultat de|resultat de)\s*:?\s*([0-9\s.,()+*\/％%×÷−-]{3,100})/i)||raw.match(/^\s*([0-9][0-9\s.,()+*\/％%×÷−-]{2,99})\s*[?=]?\s*$/);
+ if(math){const value=evaluateArithmetic(math[1]);if(value!==null)return math[1].trim()+" = "+new Intl.NumberFormat("fr-FR",{maximumFractionDigits:8}).format(value);}
+ const percent=raw.match(/([0-9]+(?:[.,][0-9]+)?)\s*%\s*(?:de|sur)\s*([0-9]+(?:[.,][0-9]+)?)/i);
+ if(percent)return percent[1]+" % de "+percent[2]+" = "+new Intl.NumberFormat("fr-FR",{maximumFractionDigits:4}).format(Number(percent[1].replace(",","."))*Number(percent[2].replace(",","."))/100);
+ if(followup&&previousUser)return "Je reprends le sujet : "+previousUser.text+"\n\n"+localPlan(previousUser.text,found);
+ if(has("plan","organise","étapes","etapes","comment faire","améliore","ameliore","prépare","prepare","par où commencer","par ou commencer"))return localPlan(raw,found);
+ const knowledge=retrieveKnowledge(raw);if(knowledge.length)return reasonWithKnowledge(raw,knowledge);
+ if(found.length)return "J'ai retrouvé ces informations dans tes données :\n\n"+found.slice(0,6).map(x=>"• "+x.kind+" — "+x.title+"\n"+x.body).join("\n\n")+"\n\nJe peux m'appuyer sur ces éléments, mais il manque des informations pour conclure.";
+ if(/\?$/.test(raw))return "Je veux te répondre correctement, mais je n'ai pas de source suffisante dans ma mémoire locale. Ajoute des connaissances dans Savoir ou donne-moi le modèle et le contexte précis ; je t'aiderai à cadrer la recherche.";
+ return "J'ai compris : « "+raw+" ». En mode local gratuit, je peux utiliser tes mémoires, notes, projets et connaissances, faire des calculs et construire un plan. Je n'ai pas une compréhension générale illimitée comme un grand modèle de langage, donc je préfère ne pas fabriquer une réponse.";
+}
 function buildRemoteHistory(){return (Array.isArray(data.messages)?data.messages:[]).slice(0,-1).slice(-12).map(m=>({role:m.role==="user"?"user":"assistant",content:String(m.text||"").slice(0,2000)})).filter(m=>m.content.trim())}
 async function askRemote(question,found){if(data.localOnly||!data.endpoint)return null;let endpoint;try{endpoint=new URL(data.endpoint);if(endpoint.protocol!=="https:"||endpoint.username||endpoint.password)throw Error()}catch{throw Error("Adresse du serveur invalide : une URL HTTPS sans identifiants est obligatoire.")}const history=buildRemoteHistory();const context=found.slice(0,8).map(x=>({type:x.kind,title:String(x.title||"").slice(0,180),content:String(x.body||"").slice(0,1200)}));let r=await fetch(endpoint.href.replace(/\/+$/,"")+"/chat",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+$("gatewayToken").value.trim()},body:JSON.stringify({message:question,history,context})});let j=await r.json().catch(()=>({}));if(!r.ok)throw Error(j.error||("Serveur IA : HTTP "+r.status));if(typeof j.reply!=="string")throw Error(j.error||"Réponse serveur invalide : champ reply absent.");return j.reply}
 
@@ -309,8 +328,9 @@ $("videoProjectList").onclick=async event=>{
  }
 };
 
-async function sendMessage(){if(sendMessage.busy)return;let q=$("chatInput").value.trim();if(!q)return;sendMessage.busy=true;try{data.messages.push({role:"user",text:q});$("chatInput").value="";$("chatStatus").textContent="MARVIN réfléchit…";await save();let found=retrieve(q),answer;try{let remote=await askRemote(q,found);if(remote){answer=remote;$("chatStatus").textContent="Réponse du moteur IA distant · historique récent et souvenirs pertinents transmis."}else{$("chatStatus").textContent="Mode local autonome : mémoire et outils intégrés.";answer=localAnswer(q,found)}}catch(e){$("chatStatus").textContent="Serveur indisponible : réponse locale utilisée.";answer=localAnswer(q,found)}data.messages.push({role:"bot",text:answer});await save()}finally{sendMessage.busy=false}}
+async function sendMessage(){if(sendMessage.busy)return;const q=$("chatInput").value.trim();if(!q)return;sendMessage.busy=true;const button=$("send");button.disabled=true;try{data.messages.push({role:"user",text:q});$("chatInput").value="";$("chatStatus").textContent="MARVIN analyse ton message et tes données…";await save();const found=retrieve(q);let answer;if(data.localOnly||!data.endpoint){answer=localAnswer(q,found);$("chatStatus").textContent="Mode local gratuit · aucune requête API ni aucun crédit utilisé."}else{try{const remote=await askRemote(q,found);answer=remote||localAnswer(q,found);$("chatStatus").textContent=remote?"Réponse du moteur IA distant.":"Mode local gratuit · moteur distant indisponible."}catch(error){answer=localAnswer(q,found);$("chatStatus").textContent="Mode local gratuit activé. API distante indisponible : "+String(error.message||"").slice(0,130)}}data.messages.push({role:"bot",text:answer});await save()}finally{sendMessage.busy=false;button.disabled=false;$("chatInput").focus()}}
 $("send").onclick=sendMessage;
+$("chat").addEventListener("click",event=>{const prompt=event.target.closest("[data-chat-prompt]");if(prompt){$("chatInput").value=prompt.dataset.chatPrompt;$("chatInput").focus()}});
 $("chatInput").addEventListener("keydown",event=>{if(event.key==="Enter"&&!event.shiftKey&&!event.isComposing){event.preventDefault();sendMessage()}});
 
 
