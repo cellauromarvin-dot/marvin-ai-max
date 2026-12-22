@@ -19,6 +19,7 @@ jobs:
           done
       - name: Test Memory Matrix codec
         run: node --test tests/*.test.js
+      - name: Validate PWA manifest JSON
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8')); console.log('manifest.webmanifest JSON OK')"
       - name: Extract and validate inline JavaScript in app pages
         run: |
