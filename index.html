@@ -363,7 +363,7 @@ $("generateCode").onclick=async()=>{
  const token=$("gatewayToken").value.trim();if(!token){$("codeWorkshopStatus").textContent="Saisis ton jeton d'accès dans Réglages.";return}
  button.disabled=true;$("codeWorkshopStatus").textContent="MARVIN prépare le code et les tests...";
  try{
-  const base=parsed.href.replace(/\\/+$/,"");
+  let base=parsed.href;while(base.endsWith("/"))base=base.slice(0,-1);
   const response=await fetch(base+"/code",{method:"POST",headers:{"Content-Type":"application/json","Authorization":"Bearer "+token},body:JSON.stringify({goal,context})});
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(payload.error||("Erreur serveur HTTP "+response.status));
