@@ -77,3 +77,14 @@ Cette branche contient l'audit, le plan de travail, un contrôle Bearer token pa
 - Aucun appel réseau, aucune action externe, aucun coût fournisseur.
 - Tests unitaires ajoutés dans `test/reasoning.test.js` et contrôle syntaxique CI étendu.
 - Limite assumée : règles locales simples, pas un modèle de langage général ni un agent autonome.
+
+
+## Livraison — MARVIN SWARM
+
+- Ajout de cinq rôles locaux : stratégie, planification, sécurité, budget et qualité.
+- Chaque rôle produit des constats et recommandations à partir de l'objectif et du contexte fournis.
+- Un plan commun est construit avec le moteur MARVIN REASONING.
+- Le rapport est enregistré dans les missions à examiner.
+- Aucun appel réseau, aucun coût fournisseur et aucune action externe.
+- Tests unitaires ajoutés dans `test/swarm.test.js` ; le module est ajouté au cache PWA et au contrôle de syntaxe CI.
+- Limite assumée : les rôles sont des règles spécialisées simulées, pas cinq modèles d'IA autonomes.
