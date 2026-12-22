@@ -97,3 +97,10 @@ Les brouillons ne sont jamais exécutés, écrits dans le dépôt, fusionnés ou
 ## MARVIN CODE REVIEW (local)
 
 Chaque brouillon généré passe dans une analyse statique locale qui repère quelques motifs dangereux (exécution dynamique, lancement de processus, écriture de fichiers, accès potentiel aux secrets), signale les appels réseau et le stockage à examiner, et vérifie la présence de tests. Un brouillon marqué « bloqué » ne doit pas être utilisé sans correction. Cette analyse est heuristique : elle peut manquer des problèmes ou produire des faux positifs. Elle n'exécute pas le code et ne remplace ni une revue humaine ni des tests dans un environnement isolé. Tests : `test/code-review.test.js`.
+
+
+## MARVIN CANDIDATE TEST SANDBOX
+
+A manually triggered GitHub Actions workflow (`.github/workflows/marvin-candidate-sandbox.yml`) runs the repository unit tests and JavaScript syntax checks on a disposable GitHub-hosted runner. It is intended for a reviewed candidate already committed to a development branch. The workflow has read-only repository permissions, does not persist checkout credentials, provides no application secrets, and has a five-minute job limit.
+
+This is a constrained test runner, not a hardened execution sandbox: outbound network access is not disabled, and tests execute code from the selected branch. Only run code that has passed static review and that you are willing to execute on a temporary CI runner. A green result is evidence that the current tests passed, not proof of security or correctness. No merge or deployment is performed.
