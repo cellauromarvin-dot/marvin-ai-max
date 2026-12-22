@@ -17,7 +17,8 @@ jobs:
             node --check "$file"
             echo "$file syntax OK"
           done
-      - name: Test Memory Matrix codec\n        run: node --test tests/*.test.js\n      - name: Validate PWA manifest JSON
+      - name: Test Memory Matrix codec
+        run: node --test tests/*.test.js
         run: node -e "JSON.parse(require('fs').readFileSync('manifest.webmanifest', 'utf8')); console.log('manifest.webmanifest JSON OK')"
       - name: Extract and validate inline JavaScript in app pages
         run: |
