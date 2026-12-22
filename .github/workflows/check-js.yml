@@ -31,6 +31,7 @@ jobs:
           node --check lib/learning.js
           node --check lib/evolution.js
           node --check lib/code-workshop.js
+          node --check lib/code-review.js
       - name: Extract and validate inline JavaScript
         run: |
           node - <<'NODE'
