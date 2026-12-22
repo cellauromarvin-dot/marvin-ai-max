@@ -238,6 +238,7 @@ function resumeVideoTasks(){
  if(!data.endpoint)return;
  (data.videoProjects||[]).filter(project=>project.videoTaskId&&!project.videoUrl&&project.videoProcessing===true).forEach(project=>pollVideoTask(project.id,project.videoTaskId));
 }
+$("gatewayToken").addEventListener("change",()=>{if($("gatewayToken").value.trim())resumeVideoTasks()});
 $("videoPlanButton").onclick=buildVideoProject;
 $("videoProjectList").onchange=event=>{
  const select=event.target.closest("[data-video-resolution]");if(!select)return;
