@@ -35,6 +35,7 @@ button{border:0;border-radius:12px;background:var(--g);color:#062018;font-weight
 <script type="module" src="./lib/memory-v2.js"></script>
 <script type="module" src="./lib/learning.js"></script>
 <script type="module" src="./lib/code-workshop.js"></script>
+<script type="module" src="./lib/code-review.js"></script>
 <script>
 const DB="marvin_ai_max_v12";let data={memories:[],notes:[],projects:[],messages:[],agents:[],knowledge:[],videoProjects:[],learning:[],learningRuns:[],codeDrafts:[],endpoint:""};const $=id=>document.getElementById(id);
 function openDB(){return new Promise((ok,no)=>{let r=indexedDB.open(DB,1);r.onupgradeneeded=()=>r.result.createObjectStore("state");r.onsuccess=()=>ok(r.result);r.onerror=()=>no(r.error)})}
@@ -347,6 +348,7 @@ function renderCodeWorkshop(){
    download.onclick=()=>{const blob=new Blob([file.content],{type:"text/plain;charset=utf-8"}),url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=file.path.split("/").pop();a.click();URL.revokeObjectURL(url)};
    actions.append(copy,download);section.append(actions);
   }
+  if(draft.review){const reviewBox=document.createElement("div");reviewBox.className="hint muted";reviewBox.textContent="Analyse statique : "+draft.review.status+" · "+draft.review.filesReviewed+" fichier(s) · "+(draft.review.hasTests?"tests présents":"tests manquants")+" · code non exécuté";section.append(reviewBox);for(const finding of draft.review.findings||[]){const item=document.createElement("p");item.className="small";item.textContent=(finding.severity==="block"?"BLOQUÉ":"À vérifier")+" — "+finding.path+" : "+finding.message;section.append(item)}}
   for(const [heading,items] of [["Tests proposés",draft.tests],["Points à vérifier",draft.risks]]){
    if(!Array.isArray(items)||!items.length)continue;
    const h=document.createElement("p");h.className="small";h.textContent=heading;section.append(h);
@@ -368,7 +370,8 @@ $("generateCode").onclick=async()=>{
   const payload=await response.json().catch(()=>({}));
   if(!response.ok)throw Error(payload.error||("Erreur serveur HTTP "+response.status));
   const checked=window.MARVIN_CODE_WORKSHOP.validateCodeDraft(payload);
-  const draft={...checked,id:"code-"+Date.now().toString(36),generatedAt:payload.generatedAt||new Date().toISOString()};
+  const review=window.MARVIN_CODE_REVIEW.reviewCodeDraft(checked);
+  const draft={...checked,review,id:"code-"+Date.now().toString(36),generatedAt:payload.generatedAt||new Date().toISOString()};
   data.codeDrafts=[draft,...(data.codeDrafts||[])].slice(0,10);await save();renderCodeWorkshop();
   $("codeWorkshopStatus").textContent="Brouillon généré : "+draft.files.length+" fichier(s). Aucun fichier n'a été exécuté, testé ou publié.";
  }catch(error){$("codeWorkshopStatus").textContent=error.message||"Impossible de générer le code."}
