@@ -15,15 +15,10 @@ function responseMock() {
   };
 }
 
-test("health endpoint reports service status without exposing secrets", () => {
-  const previous = {
-    openai: process.env.OPENAI_API_KEY,
-    runway: process.env.RUNWAYML_API_SECRET,
-    video: process.env.MARVIN_VIDEO_ACCESS_TOKEN
-  };
-  delete process.env.OPENAI_API_KEY;
-  delete process.env.RUNWAYML_API_SECRET;
-  delete process.env.MARVIN_VIDEO_ACCESS_TOKEN;
+test("health endpoint reports configuration without exposing secrets", () => {
+  const names = ["MARVIN_API_ACCESS_TOKEN", "OPENAI_API_KEY", "RUNWAYML_API_SECRET", "MARVIN_VIDEO_ACCESS_TOKEN"];
+  const previous = Object.fromEntries(names.map(name => [name, process.env[name]]));
+  for (const name of names) delete process.env[name];
   try {
     const res = responseMock();
     health({ method: "GET" }, res);
@@ -31,22 +26,21 @@ test("health endpoint reports service status without exposing secrets", () => {
     assert.deepEqual(res.body, {
       ok: true,
       service: "MARVIN AI MAX",
+      apiAccessTokenConfigured: false,
       apiKeyConfigured: false,
       videoApiKeyConfigured: false,
       videoAccessTokenConfigured: false
     });
     assert.equal(JSON.stringify(res.body).includes("sk-"), false);
   } finally {
-    if (previous.openai === undefined) delete process.env.OPENAI_API_KEY;
-    else process.env.OPENAI_API_KEY = previous.openai;
-    if (previous.runway === undefined) delete process.env.RUNWAYML_API_SECRET;
-    else process.env.RUNWAYML_API_SECRET = previous.runway;
-    if (previous.video === undefined) delete process.env.MARVIN_VIDEO_ACCESS_TOKEN;
-    else process.env.MARVIN_VIDEO_ACCESS_TOKEN = previous.video;
+    for (const name of names) {
+      if (previous[name] === undefined) delete process.env[name];
+      else process.env[name] = previous[name];
+    }
   }
 });
 
-test("health endpoint handles browser preflight without running provider calls", () => {
+test("health endpoint handles browser preflight", () => {
   const res = responseMock();
   health({ method: "OPTIONS" }, res);
   assert.equal(res.code, 204);
