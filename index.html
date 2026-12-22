@@ -42,7 +42,7 @@ function renderBenchmarkHistory(){
  if(!items.length){host.innerHTML='<p class="small">Historique vide : lance le premier test pour établir une référence.</p>';return}
  const latest=items[0].benchmark.overallScore,previous=items[1]?.benchmark?.overallScore;
  const delta=Number.isFinite(previous)?latest-previous:null;
- host.innerHTML='<h3>Historique des mesures</h3>'+items.map((x,i)=>'<div class="listitem"><strong>'+esc(String(x.benchmark.overallScore))+'/100'+(i===0?' · Dernière mesure':'')+'</strong><div class="small">'+esc(x.date||"Date inconnue")+' · '+esc(x.benchmark.model||"Modèle")+'</div></div>').join("")+(delta===null?'':'<p class="small">Écart par rapport à la mesure précédente : '+(delta>0?'+':'')+delta+' points. Une variation peut venir du hasard ou de l'évaluateur.</p>');
+ host.innerHTML='<h3>Historique des mesures</h3>'+items.map((x,i)=>'<div class="listitem"><strong>'+esc(String(x.benchmark.overallScore))+'/100'+(i===0?' · Dernière mesure':'')+'</strong><div class="small">'+esc(x.date||"Date inconnue")+' · '+esc(x.benchmark.model||"Modèle")+'</div></div>').join("")+(delta===null?'':'<p class="small">Écart par rapport à la mesure précédente : '+(delta>0?'+':'')+delta+" points. Une variation peut venir du hasard ou de l'évaluateur.</p>");
 }
 function render(){ $("sMem").textContent=data.memories.length;$("sNotes").textContent=data.notes.length;$("sProjects").textContent=data.projects.length;
 $("engineStatus").innerHTML="Mode local : actif<br>Moteur distant : "+(data.endpoint?"adresse configurée":"non configuré")+"<br>Mémoire : locale sur cet appareil";
