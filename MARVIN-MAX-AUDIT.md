@@ -67,3 +67,13 @@ Audit statique du dépôt : `index.html`, `api/chat.js`, `api/agents.js`, `api/h
 ## Première livraison
 
 Cette branche contient l'audit, le plan de travail, un contrôle Bearer token partagé pour les routes chat et agents, la documentation des variables serveur, ainsi qu'une première suite de tests Node et un workflow CI. Aucun secret ni aucune donnée utilisateur n'a été ajouté ou modifié. Les changements applicatifs sont limités à la protection des routes serveur ; l'interface et le format des données locales restent inchangés. Les prochaines modifications devront être petites, testables et isolées.
+
+
+## Livraison suivante — MARVIN REASONING
+
+- Ajout d'un planificateur déterministe local dans `lib/reasoning.js`.
+- Génère des étapes bornées, des critères d'acceptation, des hypothèses et des avertissements de risque.
+- Intégré dans l'onglet Agents avec sauvegarde du plan dans la liste des missions à examiner.
+- Aucun appel réseau, aucune action externe, aucun coût fournisseur.
+- Tests unitaires ajoutés dans `test/reasoning.test.js` et contrôle syntaxique CI étendu.
+- Limite assumée : règles locales simples, pas un modèle de langage général ni un agent autonome.
