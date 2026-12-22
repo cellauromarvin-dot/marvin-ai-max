@@ -1,6 +1,6 @@
-const CACHE = 'marvin-ai-max-v43';
+const CACHE = 'marvin-ai-max-v44';
 const CACHE_PREFIX = 'marvin-ai-max-';
-const CORE = ['./', './index.html', './manifest.webmanifest', './lib/brain.js', './lib/reasoning.js', './lib/swarm.js', './lib/lab.js', './lib/memory-v2.js', './lib/learning.js', './lib/evolution.js', './lib/code-workshop.js', './lib/code-review.js'];
+const CORE = ['./', './index.html', './manifest.webmanifest', './lib/brain.js', './lib/reasoning.js', './lib/swarm.js', './lib/lab.js', './lib/memory-v2.js', './lib/learning.js', './lib/evolution.js', './lib/code-workshop.js', './lib/code-review.js', './lib/auto-evolution.js'];
 self.addEventListener('install', event => {
   event.waitUntil(caches.open(CACHE).then(cache => cache.addAll(CORE)));
   self.skipWaiting();
