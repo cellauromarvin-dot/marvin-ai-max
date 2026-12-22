@@ -18,6 +18,10 @@ GitHub Pages héberge les fichiers statiques. Il ne peut pas exécuter les route
 6. Utiliser le bouton Tester, puis lancer une conversation ou une analyse dans l'onglet Agents.
 
 
+## Moteur vidéo gratuit expérimental
+
+Le fichier `motion-engine.html` ajoute MARVIN Motion Engine : un moteur procédural exécuté dans le navigateur, sans clé API ni crédits. Il anime des compositions Canvas et exporte un fichier vidéo lorsque le navigateur prend en charge `MediaRecorder`. Cette version produit des vidéos graphiques silencieuses ; elle ne prétend pas remplacer un modèle de génération photoréaliste. Les modèles vidéo ouverts comme Wan 2.2 existent, mais nécessitent une machine équipée d'un GPU puissant ; par exemple, les variantes lourdes de HunyuanVideo demandent des dizaines de Go de mémoire GPU. Voir les [modèles HunyuanVideo](https://github.com/Tencent-Hunyuan/HunyuanVideo) et la [documentation Hugging Face Spaces](https://huggingface.co/docs/hub/en/spaces-overview) sur les limites du calcul gratuit.
+
 ## Activer le rendu vidéo (facultatif)
 
 1. Créer un compte Runway Dev sur https://dev.runway.com/ et générer une clé API. Les crédits API sont distincts des crédits de l’application Runway.
