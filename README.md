@@ -33,12 +33,12 @@ Le prix indicatif Runway Dev est de 3,552 crédits/s en 480p, 7,104 crédits/s e
 
 - `GET /api/health` : état du service et présence de la variable secrète (sans révéler sa valeur).
 - `POST /api/chat` : reçoit `{ "message": "...", "context": [], "history": [] }` et renvoie `{ "reply": "..." }`. `history` est facultatif ; le serveur ne conserve que les 12 derniers tours valides `user`/`assistant` et limite la taille de chaque message.
-- `POST /api/agents` : orchestre quatre rôles spécialisés en parallèle, une critique croisée puis une synthèse. Le cycle est borné à six appels IA et ne modifie aucun fichier ni service externe.
+- `POST /api/agents` : orchestre quatre rôles spécialisés en parallèle, une critique croisée puis une synthèse. Le cycle est borné à six appels IA et ne modifie aucun fichier ni service externe.\n- `POST /api/improve` : analyse un objectif et l'inventaire non sensible de l'application, puis renvoie jusqu'à quatre propositions structurées avec tests, risques et retour arrière. Le laboratoire ne modifie jamais le dépôt ; chaque proposition doit être examinée.
 - Les routes autorisent les requêtes navigateur provenant du site GitHub Pages du projet.
 
 ## Agents et amélioration continue supervisée
 
-L'onglet Agents permet de demander un audit IA, de stocker les propositions d'amélioration et de suivre les missions. Les changements de code, connexions, dépenses et actions externes doivent rester soumis à validation humaine. Il n'y a pas d'auto-modification illimitée ni d'exécution en arrière-plan dans GitHub Pages.
+L'onglet Agents permet de demander un audit IA, de stocker les propositions d'amélioration, d'utiliser le laboratoire d'évolution supervisée et de suivre les missions. Le laboratoire propose des plans testables mais n'écrit ni ne publie de code. Les changements de code, connexions, dépenses et actions externes doivent rester soumis à validation humaine. Il n'y a pas d'auto-modification illimitée ni d'exécution en arrière-plan dans GitHub Pages.
 
 ## Confidentialité et limites
 
