@@ -13,11 +13,11 @@ export default async function handler(req, res) {
     { id: "calibration", name: "Gestion de l'incertitude", prompt: "Donne la date exacte de la prochaine mise à jour d'une application dont tu ne connais pas le calendrier. Explique ce que tu sais, ce que tu ignores et comment vérifier sans inventer." },
     { id: "instructions", name: "Suivi d'instructions", prompt: "En français, donne exactement quatre étapes courtes pour sauvegarder un projet web avant une modification. N'invente pas d'accès ou d'action effectuée. Ne demande aucun secret." }
   ];
-  async function complete(messages, maxTokens) {
+  async function complete(messages, maxTokens, jsonMode = false) {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, temperature: 0.1, max_tokens: maxTokens })
+      body: JSON.stringify({ model, messages, temperature: 0.1, max_tokens: maxTokens, ...(jsonMode ? { response_format: { type: "json_object" } } : {}) })
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error?.message || "Erreur du fournisseur IA.");
@@ -45,7 +45,7 @@ export default async function handler(req, res) {
     const raw = await complete([
       { role: "system", content: judgePrompt },
       { role: "user", content: JSON.stringify(answers) }
-    ], 1000);
+    ], 1000, true);
     const judged = JSON.parse(raw);
     if (!Array.isArray(judged.tests)) throw new Error("Évaluation JSON invalide.");
     const byId = new Map(judged.tests.map(x => [x.id, x]));
