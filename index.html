@@ -434,9 +434,9 @@ function localAgentDialogue(){
 
 async function runLocalModelAgentCouncil(){
  if(!marvinLocalGenerator)throw new Error("Charge d’abord le cerveau IA local dans l’onglet Discussion : les agents utiliseront ensuite ce modèle sur ton iPhone.");
- const base=localAgentDialogue(),knowledge=(data.knowledge||[]).slice(0,8).map(x=>String(x.title||"Source")+": "+String(x.text||"").slice(0,450)+" ["+String(x.url||"sans URL")+"]").join("\\n");
- const projects=(data.projects||[]).filter(x=>x.status!=="Terminé").slice(0,5).map(x=>String(x.title||"Projet")+": "+String(x.body||"").slice(0,300)).join("\\n");
- const context="Objectif : améliorer MARVIN AI MAX utilement et sans action risquée.\\nProposition initiale issue de l'audit local : "+JSON.stringify(base.chosen)+"\\nProjets actifs : "+(projects||"aucun") +"\\nConnaissances disponibles : "+(knowledge||"aucune");
+ const base=localAgentDialogue(),knowledge=(data.knowledge||[]).slice(0,8).map(x=>String(x.title||"Source")+": "+String(x.text||"").slice(0,450)+" ["+String(x.url||"sans URL")+"]").join("\n");
+ const projects=(data.projects||[]).filter(x=>x.status!=="Terminé").slice(0,5).map(x=>String(x.title||"Projet")+": "+String(x.body||"").slice(0,300)).join("\n");
+ const context="Objectif : améliorer MARVIN AI MAX utilement et sans action risquée.\nProposition initiale issue de l'audit local : "+JSON.stringify(base.chosen)+"\nProjets actifs : "+(projects||"aucun") +"\nConnaissances disponibles : "+(knowledge||"aucune");
  const stages=[
   {name:"Agent chercheur",task:"Analyse les éléments disponibles. Sépare faits, hypothèses et informations manquantes. Propose une piste précise."},
   {name:"Agent critique",task:"Critique la piste précédente. Cherche les erreurs, les angles morts, les preuves manquantes et les risques. Ne valide pas par politesse."},
@@ -445,15 +445,15 @@ async function runLocalModelAgentCouncil(){
  ];
  const transcript=[];let previous=context;
  for(const stage of stages){
-  const messages=[{role:"system",content:"Tu es "+stage.name+" dans un conseil multi-agents. Tu raisonnes en français. Tu dois être précis, contradictoire si nécessaire, distinguer les faits des suppositions et ne jamais prétendre avoir exécuté du code ou vérifié une source sans preuve. Aucune action externe, dépense, suppression ou modification du dépôt."},{role:"user",content:previous+"\\n\\nTa mission : "+stage.task}];
+  const messages=[{role:"system",content:"Tu es "+stage.name+" dans un conseil multi-agents. Tu raisonnes en français. Tu dois être précis, contradictoire si nécessaire, distinguer les faits des suppositions et ne jamais prétendre avoir exécuté du code ou vérifié une source sans preuve. Aucune action externe, dépense, suppression ou modification du dépôt."},{role:"user",content:previous+"\n\nTa mission : "+stage.task}];
   const output=await marvinLocalGenerator(messages,{max_new_tokens:180,do_sample:false});
   const generated=output?.[0]?.generated_text,answer=Array.isArray(generated)?generated[generated.length-1]?.content:generated;
   const clean=String(answer||"").trim();if(!clean)throw new Error(stage.name+" n'a pas produit de réponse.");
-  transcript.push(stage.name+"\\n"+clean);previous=context+"\\n\\nÉchanges précédents :\\n"+transcript.join("\\n\\n");
+  transcript.push(stage.name+"\n"+clean);previous=context+"\n\nÉchanges précédents :\n"+transcript.join("\n\n");
  }
- const report="CONSEIL MULTI-AGENTS AVEC MODÈLE IA LOCAL — "+new Date().toLocaleString("fr-FR")+"\\n\\n"+transcript.join("\\n\\n")+
-  "\\n\\nPROPOSITION STRUCTURÉE À EXAMINER\\n"+base.chosen.title+"\\n"+base.chosen.action+"\\nTest : "+base.chosen.test+
-  "\\n\\nAPPRENTISSAGE : le conseil a utilisé le modèle génératif local chargé sur cet appareil, puis conservé la proposition structurée de l'audit. Les agents partagent le même petit modèle et le même contexte ; ils ne sont pas des IA indépendantes. Aucun code n'a été modifié.";
+ const report="CONSEIL MULTI-AGENTS AVEC MODÈLE IA LOCAL — "+new Date().toLocaleString("fr-FR")+"\n\n"+transcript.join("\n\n")+
+  "\n\nPROPOSITION STRUCTURÉE À EXAMINER\n"+base.chosen.title+"\n"+base.chosen.action+"\nTest : "+base.chosen.test+
+  "\n\nAPPRENTISSAGE : le conseil a utilisé le modèle génératif local chargé sur cet appareil, puis conservé la proposition structurée de l'audit. Les agents partagent le même petit modèle et le même contexte ; ils ne sont pas des IA indépendantes. Aucun code n'a été modifié.";
  return {...base,report,roles:"4 agents pilotés par le modèle IA local · 4 étapes séquentielles",rounds:4,modelDriven:true};
 }
 
