@@ -121,3 +121,14 @@ Cette branche contient l'audit, le plan de travail, un contrôle Bearer token pa
 - Aucun appel externe, aucune dépense, aucune modification automatique du code ni déploiement.
 - Tests unitaires dans `test/learning.test.js`, CI étendue et cache PWA v40.
 - Limite : amélioration du processus de test et de la qualité des propositions ; pas d'entraînement autonome d'un modèle général.
+
+
+## Phase 8 — MARVIN EVOLUTION ENGINE
+
+- Ajout de `lib/evolution.js` : génération bornée et déterministe de scénarios de test, évaluation via MARVIN REASONING, score de couverture et détection de lacunes.
+- Jusqu'à 24 variantes par génération ; les catégories faibles sont priorisées à la génération suivante.
+- MARVIN LEARNING intègre le rapport d'évolution à chaque cycle local et remonte les lacunes sous forme de propositions.
+- Historique borné à 100 générations.
+- Aucun appel externe, aucune dépense et aucune modification automatique du code ou des règles actives.
+- Les évolutions de code doivent rester sur une branche isolée, avec tests et validation humaine avant intégration.
+- Limite : les cycles automatiques ne tournent que lorsque l'application est active ; iOS peut suspendre les tâches en arrière-plan.
