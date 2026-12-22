@@ -24,6 +24,7 @@ jobs:
           node --check lib/auth.js
           node --check lib/brain.js
           node --check lib/reasoning.js
+          node --check lib/swarm.js
       - name: Extract and validate inline JavaScript
         run: |
           node - <<'NODE'
