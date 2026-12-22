@@ -8,6 +8,12 @@ Le frontend est publié sur GitHub Pages : https://cellauromarvin-dot.github.io/
 
 GitHub Pages héberge les fichiers statiques. Il ne peut pas exécuter les routes serveur dans `api/`. Le moteur IA nécessite donc un hébergement serveur séparé.
 
+## Cerveau IA local sur l'appareil
+
+Dans Chat, le bouton « Télécharger et activer le cerveau IA » charge le modèle ouvert `onnx-community/Qwen3-0.6B-Instruct-ONNX` avec Transformers.js. Le modèle quantifié demande un premier téléchargement d'environ 650 Mo ; Wi-Fi et espace libre sont recommandés. Le navigateur tente WebGPU puis utilise WASM/CPU si nécessaire. Une fois les fichiers présents dans le cache du navigateur, les conversations peuvent être générées localement sans envoyer les messages à l'API OpenAI et sans crédit par message. Le navigateur peut toutefois effacer son cache ; le modèle devra alors être téléchargé de nouveau. La vitesse dépend fortement du téléphone et du navigateur. Sur iPhone, garder MARVIN ouvert pendant le premier téléchargement et le chargement. Le modèle 0.6B est volontairement compact : il est réellement génératif, mais ses réponses sont moins puissantes qu'un grand modèle cloud.
+
+Référence du modèle et exemple Transformers.js : https://huggingface.co/onnx-community/Qwen3-0.6B-Instruct-ONNX
+
 ## Activer le moteur IA
 
 1. Importer ce dépôt dans Vercel (ou déployer les routes API sur un hébergeur Node compatible).
