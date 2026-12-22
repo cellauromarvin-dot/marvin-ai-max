@@ -143,3 +143,13 @@ Cette branche contient l'audit, le plan de travail, un contrôle Bearer token pa
 - Aucun brouillon n'est exécuté ou écrit dans le dépôt par l'application.
 - Génération distante dépendante de `OPENAI_API_KEY` et potentiellement payante ; aucun coût si la fonction n'est pas appelée.
 - Toute exécution, test, commit, PR, fusion ou déploiement nécessite un processus distinct et une revue.
+
+
+## Phase 11 — MARVIN CANDIDATE TEST SANDBOX
+
+- Ajout d'un workflow GitHub Actions déclenché manuellement depuis une branche de développement.
+- Exécute la suite de tests Node et vérifie la syntaxe des fichiers JavaScript sur un runner GitHub temporaire.
+- Permissions du dépôt limitées à la lecture, identifiants checkout non persistés, aucun secret applicatif fourni, durée maximale de cinq minutes.
+- Aucun merge ni déploiement.
+- Limite de sécurité explicite : l'accès réseau sortant n'est pas désactivé par ce workflow. Le runner temporaire réduit la persistance mais ne constitue pas un bac à sable renforcé. N'y exécuter que du code relu et accepté pour exécution en CI.
+- Un succès indique uniquement que les tests présents passent ; il ne certifie ni la sécurité ni l'absence de défauts.
