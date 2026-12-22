@@ -132,3 +132,14 @@ Cette branche contient l'audit, le plan de travail, un contrôle Bearer token pa
 - Aucun appel externe, aucune dépense et aucune modification automatique du code ou des règles actives.
 - Les évolutions de code doivent rester sur une branche isolée, avec tests et validation humaine avant intégration.
 - Limite : les cycles automatiques ne tournent que lorsque l'application est active ; iOS peut suspendre les tâches en arrière-plan.
+
+
+## Phase 9 — MARVIN CODE WORKSHOP
+
+- Ajout de `api/code.js`, route authentifiée qui génère un brouillon structuré via le modèle distant configuré.
+- Jusqu'à six fichiers, 30 000 caractères par fichier, chemins limités à `lib/`, `test/`, `components/` et `src/`.
+- Ajout de `lib/code-workshop.js` et de tests de validation des chemins, tailles et doublons.
+- Atelier dans l'onglet Agents : saisie d'un objectif, génération, conservation locale, copie et téléchargement des fichiers.
+- Aucun brouillon n'est exécuté ou écrit dans le dépôt par l'application.
+- Génération distante dépendante de `OPENAI_API_KEY` et potentiellement payante ; aucun coût si la fonction n'est pas appelée.
+- Toute exécution, test, commit, PR, fusion ou déploiement nécessite un processus distinct et une revue.
