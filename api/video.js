@@ -2,7 +2,6 @@ import RunwayML from "@runwayml/sdk";
 import { timingSafeEqual } from "node:crypto";
 
 const ORIGIN = "https://cellauromarvin-dot.github.io";
-const VERSION = "2024-11-06";
 const RATES = Object.freeze({ "480p": 3.552, "720p": 7.104, "1080p": 14.208 });
 const RATIOS = new Set(["9:16", "16:9", "1:1"]);
 
