@@ -397,7 +397,12 @@ function localAgentDialogue(){
  return {report:report+"\n\nAPPRENTISSAGE ADAPTATIF\nLes décisions passées ajustent le score des familles de missions : une validation renforce légèrement une famille ; un rejet la pénalise. Les débats récents pénalisent aussi les priorités déjà répétées ("+chosen.learning.recentRepeats+" répétition(s) pour cette piste). Historique consulté : "+debateHistory.length+" débats. Priorité retenue : "+chosen.category+" ("+chosen.learning.accepted+" validation(s), "+chosen.learning.rejected+" rejet(s), ajustement "+chosen.learning.adjustment+").",roles:roles.map(x=>x.name).join(" + "),chosen:{...revised,category:chosen.category,learning:chosen.learning},rounds:4};
 }
 
-function rememberAgentDebate(debate,source){\n if(!debate||!debate.chosen)return;\n if(!Array.isArray(data.agentDebates))data.agentDebates=[];\n data.agentDebates.push({id:crypto.randomUUID(),date:new Date().toISOString(),source:String(source||"local"),selectedTitle:String(debate.chosen.title||"").slice(0,180),category:String(debate.chosen.category||"general"),score:Number(debate.chosen.score)||0,rounds:Number(debate.rounds)||4,summary:String(debate.report||"").slice(0,5000)});\n data.agentDebates=data.agentDebates.slice(-30);\n}\n\nfunction localEvolutionReview(goal){
+function rememberAgentDebate(debate,source){
+ if(!debate||!debate.chosen)return;
+ if(!Array.isArray(data.agentDebates))data.agentDebates=[];
+ data.agentDebates.push({id:crypto.randomUUID(),date:new Date().toISOString(),source:String(source||"local"),selectedTitle:String(debate.chosen.title||"").slice(0,180),category:String(debate.chosen.category||"general"),score:Number(debate.chosen.score)||0,rounds:Number(debate.rounds)||4,summary:String(debate.report||"").slice(0,5000)});
+ data.agentDebates=data.agentDebates.slice(-30);
+}\n\nfunction localEvolutionReview(goal){
  const debate=localAgentDialogue(),chosen=debate.chosen;
  const knowledge=Array.isArray(data.knowledge)?data.knowledge:[],projects=Array.isArray(data.projects)?data.projects:[],missions=Array.isArray(data.agents)?data.agents:[];
  const incomplete=knowledge.filter(x=>!x.title||!x.text||!/^https?:\/\//i.test(String(x.url||""))).length;
