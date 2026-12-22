@@ -1,3 +1,5 @@
+import { isAuthorized } from "./_auth.js";
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   res.setHeader("Access-Control-Allow-Origin", "https://cellauromarvin-dot.github.io");
@@ -5,6 +7,10 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+  if (!process.env.MARVIN_API_ACCESS_TOKEN) {
+    return res.status(503).json({ error: "MARVIN_API_ACCESS_TOKEN n'est pas configuré sur le serveur." });
+  }
+  if (!isAuthorized(req)) return res.status(401).json({ error: "Jeton d'accès MARVIN invalide." });
   const key = process.env.OPENAI_API_KEY;
   if (!key) return res.status(503).json({ error: "OPENAI_API_KEY n'est pas configurée sur le serveur." });
 
@@ -40,8 +46,6 @@ export default async function handler(req, res) {
       return text;
     }
 
-    // Four independent perspectives work in parallel, then a critic and a moderator
-    // challenge the proposals and produce one bounded, reviewable plan.
     const roles = [
       ["Architecte", "Analyse l'architecture actuelle d'une petite application web personnelle. Identifie les trois améliorations techniques les plus utiles. Pour chacune : raison, difficulté, test."],
       ["Chercheur", "Explore des pistes de capacités nouvelles réalistes pour un assistant personnel. Propose des expériences vérifiables, sans prétendre avoir fait de recherche web."],
