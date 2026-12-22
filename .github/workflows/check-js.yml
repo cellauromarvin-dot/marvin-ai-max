@@ -26,6 +26,7 @@ jobs:
           node --check lib/reasoning.js
           node --check lib/swarm.js
           node --check lib/lab.js
+          node --check lib/memory-v2.js
       - name: Extract and validate inline JavaScript
         run: |
           node - <<'NODE'
