@@ -78,3 +78,10 @@ The Memory page can scan saved memories for possible duplicate titles or similar
 - Les propositions ne modifient pas le code, les réglages, les comptes ni les services. L'intégration et le déploiement restent une étape distincte, contrôlée.
 - Aucune requête externe et aucun coût supplémentaire. Ce système n'entraîne pas les poids d'un modèle de langage.
 - Tests : `test/learning.test.js`.
+
+
+## MARVIN EVOLUTION ENGINE
+
+Le moteur d'évolution génère localement jusqu'à 24 variantes de scénarios à chaque génération, les passe dans le planificateur et mesure les risques non reconnus. Les catégories faibles sont priorisées à la génération suivante. Les rapports peuvent être conservés dans l'historique d'apprentissage.
+
+Cette boucle améliore d'abord le banc de tests et révèle les règles manquantes : elle ne réécrit pas le code, ne modifie pas automatiquement les règles en production, n'envoie aucune donnée et n'appelle aucun service externe. Les corrections restent isolées, testées et soumises à validation humaine. L'exécution répétée dépend du fait que l'application soit ouverte ; un navigateur mobile ne garantit pas un fonctionnement permanent en arrière-plan.
