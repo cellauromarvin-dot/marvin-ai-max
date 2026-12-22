@@ -402,7 +402,9 @@ function rememberAgentDebate(debate,source){
  if(!Array.isArray(data.agentDebates))data.agentDebates=[];
  data.agentDebates.push({id:crypto.randomUUID(),date:new Date().toISOString(),source:String(source||"local"),selectedTitle:String(debate.chosen.title||"").slice(0,180),category:String(debate.chosen.category||"general"),score:Number(debate.chosen.score)||0,rounds:Number(debate.rounds)||4,summary:String(debate.report||"").slice(0,5000)});
  data.agentDebates=data.agentDebates.slice(-30);
-}\n\nfunction localEvolutionReview(goal){
+}
+
+function localEvolutionReview(goal){
  const debate=localAgentDialogue(),chosen=debate.chosen;
  const knowledge=Array.isArray(data.knowledge)?data.knowledge:[],projects=Array.isArray(data.projects)?data.projects:[],missions=Array.isArray(data.agents)?data.agents:[];
  const incomplete=knowledge.filter(x=>!x.title||!x.text||!/^https?:\/\//i.test(String(x.url||""))).length;
