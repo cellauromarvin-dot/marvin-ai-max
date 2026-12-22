@@ -67,3 +67,14 @@ The Agents page includes a fixed five-scenario evaluation harness for the local 
 ## MARVIN MEMORY 2.0 (local)
 
 The Memory page can scan saved memories for possible duplicate titles or similar content and report missing metadata. It never merges or deletes records automatically. New memory entries are checked against existing records before saving. JSON exports use a versioned backup envelope with collection counts; imports are validated for required collections, record shape, and a 10 MB file-size ceiling before the existing replace-after-confirmation flow. Data remains in the device's IndexedDB. Duplicate detection is heuristic and may produce false positives; review each suggestion manually. Tests: `test/memory-v2.test.js`.
+
+
+## MARVIN LEARNING 3.0 — auto-amélioration supervisée
+
+- Enregistre les retours utiles, incorrects, incomplets ou dépassés et les corrections fournies par l'utilisateur, sur l'appareil.
+- Refuse les retours qui ressemblent à des secrets (clés API, jetons, mots de passe).
+- Lance un cycle local qui réexécute le banc MARVIN LAB, compare les résultats précédents et produit des propositions d'amélioration mesurables.
+- Les cycles d'autonomie existants incluent désormais cette évaluation et ajoutent des propositions dans le plan des agents.
+- Les propositions ne modifient pas le code, les réglages, les comptes ni les services. L'intégration et le déploiement restent une étape distincte, contrôlée.
+- Aucune requête externe et aucun coût supplémentaire. Ce système n'entraîne pas les poids d'un modèle de langage.
+- Tests : `test/learning.test.js`.
