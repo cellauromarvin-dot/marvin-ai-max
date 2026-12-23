@@ -28,3 +28,33 @@ test("caption timing gives longer lines proportionally more screen time", async 
   assert.equal(invoke(2, 10), values[1]);
   assert.equal(invoke(10, 10), values[1]);
 });
+
+
+test("music waits for a suspended AudioContext to become running", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function ensureAudioContextRunning(");
+  const end = html.indexOf("\nasync function startMusic", start);
+  assert.ok(start >= 0 && end > start, "audio readiness helper is present");
+  const ensureAudioContextRunning = new Function("return (" + html.slice(start, end) + ")")();
+  let resumed = false;
+  const context = {
+    state: "suspended",
+    async resume() {
+      await Promise.resolve();
+      resumed = true;
+      this.state = "running";
+    }
+  };
+  assert.equal(await ensureAudioContextRunning(context), true);
+  assert.equal(resumed, true);
+  assert.equal(context.state, "running");
+});
+
+test("music readiness reports false when the context cannot resume", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function ensureAudioContextRunning(");
+  const end = html.indexOf("\nasync function startMusic", start);
+  const ensureAudioContextRunning = new Function("return (" + html.slice(start, end) + ")")();
+  const context = { state: "suspended", async resume() {} };
+  assert.equal(await ensureAudioContextRunning(context), false);
+});
