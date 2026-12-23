@@ -58,3 +58,16 @@ test("music readiness reports false when the context cannot resume", async () =>
   const context = { state: "suspended", async resume() {} };
   assert.equal(await ensureAudioContextRunning(context), false);
 });
+
+
+test("cancelled generation releases tracks after asynchronous audio startup", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const start = html.indexOf("const audioTracks=await startMusic();");
+  const recorder = html.indexOf("recorder=new MediaRecorder", start);
+  assert.ok(start >= 0 && recorder > start, "audio startup precedes recorder creation");
+  const guard = html.slice(start, recorder);
+  assert.match(guard, /if\(stopping\)\{/);
+  assert.match(guard, /audioTracks\.forEach\(track=>track\.stop\(\)\)/);
+  assert.match(guard, /stream\.getTracks\(\)\.forEach\(track=>track\.stop\(\)\)/);
+  assert.match(guard, /stream=null;stopMusic\(\)/);
+});
