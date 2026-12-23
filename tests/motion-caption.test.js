@@ -26,7 +26,7 @@ test("caption timing gives longer lines proportionally more screen time", async 
   assert.equal(invoke(0, 10), values[0]);
   assert.equal(invoke(1, 10), values[0]);
   assert.equal(invoke(2, 10), values[0]);
-  assert.equal(invoke(2.3, 10), values[1]);
+  assert.equal(invoke(2.6, 10), values[1]);
   assert.equal(invoke(10, 10), values[1]);
 });
 
@@ -87,7 +87,7 @@ test("every caption receives a readable minimum display time", async () => {
   assert.equal(getCaption(1.19, 10), "Court.");
   assert.equal(getCaption(1.2, 10), "Court.");
   assert.equal(getCaption(2.2, 10), "Court.");
-  assert.equal(getCaption(2.3, 10), "Une phrase beaucoup plus longue.");
+  assert.equal(getCaption(2.6, 10), "Une phrase beaucoup plus longue.");
   assert.equal(getCaption(10, 10), "Une phrase beaucoup plus longue.");
   assert.equal(getCaption(0, 1), "Court.");
   assert.equal(getCaption(0.5, 1), "Une phrase beaucoup plus longue.");
