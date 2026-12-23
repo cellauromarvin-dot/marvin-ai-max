@@ -28,3 +28,8 @@ test("caption timing gives longer lines proportionally more screen time", async 
   assert.equal(invoke(2, 10), values[1]);
   assert.equal(invoke(10, 10), values[1]);
 });
+
+test("manual stop labels the saved recording as a partial export", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  assert.match(html, /stopping\?"Export partiel terminé · ":"Vidéo terminée · "/);
+});

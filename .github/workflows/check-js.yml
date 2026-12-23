@@ -2,6 +2,8 @@ name: Validate app JavaScript
 on:
   push:
     branches: [main, 'marvin-video/**']
+  pull_request:
+    branches: [main]
   workflow_dispatch:
 jobs:
   syntax:
