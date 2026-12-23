@@ -17,11 +17,11 @@ test("long scene titles are constrained to the available canvas width", async ()
 test("caption timing gives longer lines proportionally more screen time", async () => {
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   const start = html.indexOf("function getCaption(");
-  const end = html.indexOf("\\nfunction palette", start);
+  const end = html.indexOf("\nfunction palette", start);
   assert.ok(start >= 0 && end > start, "getCaption function is present");
   const getCaption = new Function("$", "return (" + html.slice(start, end) + ")")(id => id === "narration" ? narration : null);
   const values = ["Court.", "Une phrase nettement plus longue."];
-  const narration = { value: values.join("\\n") };
+  const narration = { value: values.join("\n") };
   const invoke = (time, duration) => getCaption.call(null, time, duration);
   assert.equal(invoke(0, 10), values[0]);
   assert.equal(invoke(1, 10), values[0]);
