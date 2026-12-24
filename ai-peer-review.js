@@ -246,7 +246,7 @@ function initPeerReview() {
         "LIMITES :",
         ...result.limits
       ];
-      document.getElementById("peerResult").textContent = lines.join("\\n");
+      document.getElementById("peerResult").textContent = lines.join("\n");
       status("Arbitrage heuristique terminé. Aucune affirmation n'a été vérifiée automatiquement dans le dépôt.");
     } catch (error) { status(error.message); }
   });
