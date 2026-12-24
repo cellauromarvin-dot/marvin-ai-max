@@ -228,6 +228,28 @@ function initPeerReview() {
     try { downloadJson(createPeerReviewPackage(readForm()), "marvin-ai-review-package.json"); status("Paquet exporté localement."); }
     catch (error) { status(error.message); }
   });
+  document.getElementById("peerArbitrate").addEventListener("click", () => {
+    try {
+      const result = arbitratePeerReviews(readForm());
+      const lines = [
+        "AVIS REÇUS : " + (result.providersReceived.join(" + ") || "aucun"),
+        "",
+        "POINTS CONVERGENTS : " + result.consensus.length,
+        ...result.consensus.map(item => "[" + item.severity.toUpperCase() + "] " + item.text + " (Gemini + Claude)"),
+        "",
+        "POINTS À DÉPARTAGER : " + result.disagreements.length,
+        ...result.disagreements.map(item => "[" + item.severity.toUpperCase() + "] " + item.text + " (" + item.providers.join("") + ")"),
+        "",
+        "VÉRIFICATIONS À EFFECTUER :",
+        ...result.validations.map((item, index) => (index + 1) + ". [" + item.priority.toUpperCase() + "] " + item.action + " — " + item.finding + " — " + item.evidence),
+        "",
+        "LIMITES :",
+        ...result.limits
+      ];
+      document.getElementById("peerResult").textContent = lines.join("\\n");
+      status("Arbitrage heuristique terminé. Aucune affirmation n'a été vérifiée automatiquement dans le dépôt.");
+    } catch (error) { status(error.message); }
+  });
   document.getElementById("peerCompare").addEventListener("click", () => {
     try { renderComparison(readForm()); status("Comparaison lexicale terminée. Les avis restent à vérifier."); }
     catch (error) { status(error.message); }
