@@ -93,8 +93,9 @@ async function autoFilm(){
  try{
   const clauses=idea.split(/[.!?;]+/).map(x=>x.trim()).filter(x=>x.length>3);
   const words=idea.replace(/[^\p{L}\p{N}\s-]/gu," ").split(/\s+/).filter(x=>x.length>2);
-  const queries=clauses.length>=2?clauses.slice(0,4):[words.slice(0,Math.ceil(words.length/3)).join(" "),words.slice(Math.ceil(words.length/3),Math.ceil(words.length*2/3)).join(" "),words.slice(Math.ceil(words.length*2/3)).join(" ")].filter(Boolean);
-  const unique=[...new Set(queries)].slice(0,4);
+  const chunkSize=Math.max(1,Math.ceil(words.length/6));
+  const queries=clauses.length>=2?clauses.slice(0,6):Array.from({length:6},(_,i)=>words.slice(i*chunkSize,(i+1)*chunkSize).join(" ")).filter(Boolean);
+  const unique=[...new Set(queries)].slice(0,6);
   for(let i=0;i<unique.length&&activeImages.length<6;i++){
    $("status").textContent="Recherche automatique de la scène "+(i+1)+"/"+unique.length+"…";
    const params=new URLSearchParams({action:"query",generator:"search",gsrsearch:unique[i]+" filetype:bitmap",gsrnamespace:"6",gsrlimit:"8",prop:"imageinfo",iiprop:"url|extmetadata",iiurlwidth:"1280",format:"json",origin:"*"});
