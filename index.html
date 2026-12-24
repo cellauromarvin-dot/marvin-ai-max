@@ -438,6 +438,8 @@ async function runLocalModelAgentCouncil(){
  const knowledge=(data.knowledge||[]).slice(0,8).map(x=>String(x.title||"Source")+": "+String(x.text||"").slice(0,450)+" ["+String(x.url||"sans URL")+"]").join("\n");
  const projects=(data.projects||[]).filter(x=>x.status!=="Terminé").slice(0,5).map(x=>String(x.title||"Projet")+": "+String(x.body||"").slice(0,300)).join("\n");
  if(!Array.isArray(data.agentKnowledge))data.agentKnowledge=[];
+ const hierarchy=await import("./agent-hierarchy.js");
+ const delegation=hierarchy.buildDelegationPlan(String(base.chosen?.title||"")+" "+String(base.chosen?.problem||"")+" "+String(base.chosen?.action||""));
  const roles=[
   {id:"explorateur",name:"Explorateur",domain:"exploration et pistes nouvelles",task:"Trouve une piste originale et utile, formule des hypothèses et propose deux expériences réfutables."},
   {id:"architecte",name:"Architecte",domain:"architecture et organisation",task:"Conçois une architecture modulaire qui permet aux agents de partager leurs connaissances sans perdre la traçabilité."},
@@ -457,9 +459,11 @@ async function runLocalModelAgentCouncil(){
   const personal=data.agentKnowledge.filter(item=>item.agentId===agent.id).slice(-4).map(item=>String(item.knowledge||"").slice(0,500));
   const sharedText=priorShared.map(item=>"["+item.agent+" · "+item.confidence+"] "+item.knowledge).join("\n");
   const currentText=board.map(item=>"["+item.agentName+"] "+item.knowledge).join("\n");
+  const expertGroup=delegation.groups.find(group=>group.superAgentId===agent.id);
+  const expertBrief=(expertGroup?.experts||[]).map(expert=>"- "+expert.specialty+" | angle : "+expert.lens+" | méthode : "+expert.method).join("\n");
   const messages=[
    {role:"system",content:"Tu es l'agent "+agent.name+" de MARVIN AI MAX. Ton domaine permanent est : "+agent.domain+". Tu as ta propre mémoire de travail, mais tu collabores avec les cinq autres agents. Tu dois examiner les découvertes partagées, les enrichir ou les contredire. Distingue faits, hypothèses et propositions. Ne prétends jamais avoir exécuté un test, consulté Internet ou modifié le code. Aucune dépense ni action externe. Réponds en français de façon structurée."},
-   {role:"user",content:common+"\n\nTA MÉMOIRE PERSONNELLE (tes anciennes contributions) :\n"+(personal.join("\n")||"Première mission : construis ta spécialité.")+"\n\nMÉMOIRE COLLECTIVE (contributions des autres agents, non encore vérifiées) :\n"+(sharedText||"Aucune connaissance partagée pour le moment.")+"\n\nTABLEAU DU CYCLE EN COURS :\n"+(currentText||"Tu es le premier agent à contribuer.")+"\n\nTA MISSION : "+agent.task+"\n\nTermine par une section « CONNAISSANCE À PARTAGER » contenant une découverte concise, son niveau de confiance (faible/moyen/élevé) et un moyen concret de la vérifier."}
+   {role:"user",content:common+"\n\nTA MÉMOIRE PERSONNELLE (tes anciennes contributions) :\n"+(personal.join("\n")||"Première mission : construis ta spécialité.")+"\n\nMÉMOIRE COLLECTIVE (contributions des autres agents, non encore vérifiées) :\n"+(sharedText||"Aucune connaissance partagée pour le moment.")+"\n\nTABLEAU DU CYCLE EN COURS :\n"+(currentText||"Tu es le premier agent à contribuer.")+"\n\nPROFILS EXPERTS DÉLÉGUÉS (angles d’analyse, sans appels IA séparés) :\n"+(expertBrief||"Aucun profil ciblé.")+"\n\nTA MISSION : "+agent.task+"\n\nTermine par une section « CONNAISSANCE À PARTAGER » contenant une découverte concise, son niveau de confiance (faible/moyen/élevé) et un moyen concret de la vérifier."}
   ];
   const output=await marvinLocalGenerator(messages,{max_new_tokens:230,do_sample:false});
   const generated=output?.[0]?.generated_text;
@@ -479,6 +483,7 @@ async function runLocalModelAgentCouncil(){
  data.agentKnowledge=data.agentKnowledge.slice(-120);
  const sharedSummary=board.map(item=>"• "+item.agentName+" : "+item.knowledge.slice(0,420)).join("\n");
  const report="SOCIÉTÉ LOCALE MARVIN AI MAX — "+new Date().toLocaleString("fr-FR")+"\n\n"+
+  "HIÉRARCHIE : 1 000 profils experts virtuels répartis entre six super-agents ; "+delegation.totalSelected+" profils sélectionnés pour ce cycle. Ce ne sont pas 1 000 appels IA.\n"+
   "SIX AGENTS SPÉCIALISÉS — MÉMOIRES INDIVIDUELLES ET TABLEAU COLLECTIF\n"+
   transcript.join("\n\n")+
   "\n\nTRANSMISSION DES CONNAISSANCES\n"+sharedSummary+
