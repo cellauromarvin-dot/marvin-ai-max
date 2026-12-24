@@ -89,7 +89,7 @@ async function selectCommonsImage(index){
 $("clearScenes").addEventListener("click",()=>{activeImages=[];$("sceneCount").textContent="0 scène image ajoutée";$("status").textContent="Scènes image effacées. MARVIN utilisera ses décors animés.";draw(0,15,$("idea").value,makeWords($("idea").value),palette($("idea").value))});
 async function autoFilm(){
  const idea=$("idea").value.trim();if(!idea){$("status").textContent="Décris ton idée pour préparer le film.";return}
- const btn=$("autoFilm");btn.disabled=true;activeImages=[];$("sceneCount").textContent="Recherche des scènes…";
+ const btn=$("autoFilm");btn.disabled=true;$("sceneCount").textContent="Recherche des scènes…";
  try{
   const clauses=idea.split(/[.!?;]+/).map(x=>x.trim()).filter(x=>x.length>3);
   const words=idea.replace(/[^\p{L}\p{N}\s-]/gu," ").split(/\s+/).filter(x=>x.length>2);
@@ -103,6 +103,8 @@ async function autoFilm(){
    for(const page of pages){
     const info=page.imageinfo?.[0],meta=info?.extmetadata||{},license=cleanMeta(meta.LicenseShortName?.value||""),normalized=license.toLowerCase();
     if(!info?.thumburl||!info?.descriptionurl||!/(cc0|public domain|cc by|cc-by|creative commons attribution)/i.test(normalized)||/non.?commercial|nc\b|no.?derivatives|nd\b/i.test(normalized))continue;
+    if(activeImages.some(scene=>scene.page===info.descriptionurl))continue;
+    if(activeImages.length>=6)break;
     try{const img=new Image();img.crossOrigin="anonymous";await new Promise((resolve,reject)=>{img.onload=resolve;img.onerror=()=>reject(Error("image"));img.src=info.thumburl});ctx.clearRect(0,0,1,1);ctx.drawImage(img,0,0,1,1);ctx.getImageData(0,0,1,1);activeImages.push({img,credits:page.title.replace(/^File:/,"")+" · "+cleanMeta(meta.Artist?.value||meta.Credit?.value||"Auteur non indiqué")+" · "+license,page:info.descriptionurl});break}catch(e){}
    }
   }
