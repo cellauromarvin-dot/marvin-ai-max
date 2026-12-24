@@ -55,6 +55,8 @@ test("human validation requires a concrete evidence note and records an audit tr
   assert.equal(reviewed.verification.humanReview, "completed");
   assert.equal(reviewed.verification.reviewHistory.length, 1);
   assert.equal(reviewed.verification.reviewHistory[0].reviewer, "human");
+  assert.equal(reviewed.status, "validée humainement");
+  assert.equal(reviewed.confidence, "vérifiée par humain");
   assert.equal(record.verification.status, "unverified");
 });
 
