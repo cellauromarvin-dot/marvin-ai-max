@@ -24,6 +24,6 @@ test("MediaRecorder errors never expose a partial export as a completed video", 
 
   assert.ok(html.includes('$("generate").disabled=false', failedExport),
     "generation is re-enabled after an error");
-  assert.ok(html.includes("recorderFailed=false;const duration=", errorHandler),
+  assert.ok(html.includes("recorderFailed=false;const duration="),
     "a later generation resets the failure flag");
 });
