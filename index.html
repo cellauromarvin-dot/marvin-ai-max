@@ -66,7 +66,9 @@ function renderAgentKnowledgeReview(){
   const verification=record.verification&&typeof record.verification==="object"?record.verification:{};
   const refs=Array.isArray(verification.sourceRefs)?verification.sourceRefs:[];
   const sourceHtml=refs.length?'<div class="small">Sources citées : '+refs.map(source=>safeSourceLink(source?.url,source?.id||source?.title||"Source")).filter(Boolean).join(" · ")+'</div>':'<div class="small">Aucune source attribuée. Une vérification indépendante est nécessaire.</div>';
-  return '<div class="listitem"><strong>'+esc(record.agentName||"Agent")+' <span class="tag">À vérifier</span></strong><div class="muted" style="white-space:pre-wrap">'+esc(record.knowledge||"")+'</div>'+sourceHtml+'<div class="actions"><button type="button" class="secondary" data-knowledge-action="verify" data-knowledge-index="'+index+'">Valider avec preuve</button><button type="button" class="secondary" data-knowledge-action="reject" data-knowledge-index="'+index+'">Écarter</button></div></div>';
+  const notes=verification.reviewNotes&&typeof verification.reviewNotes==="object"?verification.reviewNotes:{};
+  const reviewHtml=(notes.scientific||notes.reliability)?'<details class="small"><summary>Lire les deux relectures automatiques (non probantes)</summary><p><strong>Scientifique :</strong> '+esc(notes.scientific||"Aucune")+'</p><p><strong>Fiabilité :</strong> '+esc(notes.reliability||"Aucune")+'</p></details>':'';
+  return '<div class="listitem"><strong>'+esc(record.agentName||"Agent")+' <span class="tag">À vérifier</span></strong><div class="muted" style="white-space:pre-wrap">'+esc(record.knowledge||"")+'</div>'+sourceHtml+reviewHtml+'<div class="actions"><button type="button" class="secondary" data-knowledge-action="verify" data-knowledge-index="'+index+'">Valider avec preuve</button><button type="button" class="secondary" data-knowledge-action="reject" data-knowledge-index="'+index+'">Écarter</button></div></div>';
  }).join("");
 }
 function render(){ $("sMem").textContent=data.memories.length;$("sNotes").textContent=data.notes.length;$("sProjects").textContent=data.projects.length;
@@ -471,7 +473,9 @@ async function runLocalModelAgentCouncil(){
   confidence:item.confidence||"à vérifier",date:item.date||"",
   verificationStatus:item.verification?.status||"unverified",
   sourceAttribution:item.verification?.sourceAttribution||"legacy_unknown",
-  sourceRefs:(item.verification?.sourceRefs||[]).map(source=>source.id).filter(Boolean).join(",")
+  sourceRefs:(item.verification?.sourceRefs||[]).map(source=>source.id).filter(Boolean).join(","),
+  scientificReview:item.verification?.scientificReview||"pending",
+  reliabilityReview:item.verification?.reliabilityReview||"pending"
  }));
  const board=[];
  const transcript=[];
@@ -517,6 +521,14 @@ async function runLocalModelAgentCouncil(){
  const safetyReview=String(safetyAnswer||"").trim();
  if(!safetyReview)throw new Error("La revue de fiabilité n'a pas produit de réponse.");
  transcript.push("ARBITRAGE DE FIABILITÉ — "+safetyReview);
+ for(const item of board){
+  if(item.verification)item.verification={
+   ...item.verification,
+   scientificReview:"completed_unverified",
+   reliabilityReview:"completed_unverified",
+   reviewNotes:{scientific:peerReview.slice(0,1200),reliability:safetyReview.slice(0,1200)}
+  };
+ }
  const knowledgeTools=await import("./agent-knowledge.js");
  board.push(
   {...knowledgeTools.createAgentKnowledgeRecord({agentId:"scientifique",agentName:"Scientifique — revue croisée",knowledge:peerReview}),status:"revue proposée"},
