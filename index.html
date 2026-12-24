@@ -457,14 +457,16 @@ async function runLocalModelAgentCouncil(){
  const common="OBJECTIF : améliorer MARVIN AI MAX utilement, gratuitement et sans action risquée.\nPROPOSITION INITIALE : "+JSON.stringify(base.chosen)+"\nPROJETS ACTIFS : "+(projects||"aucun") +"\nSOURCES DOCUMENTAIRES : "+(knowledge||"aucune");
  for(const agent of roles){
   const personal=data.agentKnowledge.filter(item=>item.agentId===agent.id).slice(-4).map(item=>String(item.knowledge||"").slice(0,500));
-  const sharedText=priorShared.map(item=>"["+item.agent+" · "+item.confidence+"] "+item.knowledge).join("\n");
-  const currentText=board.map(item=>"["+item.agentName+"] "+item.knowledge).join("\n");
   const expertGroup=delegation.groups.find(group=>group.superAgentId===agent.id);
-  const expertBrief=(expertGroup?.experts||[]).map(expert=>"- "+expert.specialty+" | angle : "+expert.lens+" | méthode : "+expert.method).join("\n");
-  const messages=[
-   {role:"system",content:"Tu es l'agent "+agent.name+" de MARVIN AI MAX. Ton domaine permanent est : "+agent.domain+". Tu as ta propre mémoire de travail, mais tu collabores avec les cinq autres agents. Tu dois examiner les découvertes partagées, les enrichir ou les contredire. Distingue faits, hypothèses et propositions. Ne prétends jamais avoir exécuté un test, consulté Internet ou modifié le code. Aucune dépense ni action externe. Réponds en français de façon structurée."},
-   {role:"user",content:common+"\n\nTA MÉMOIRE PERSONNELLE (tes anciennes contributions) :\n"+(personal.join("\n")||"Première mission : construis ta spécialité.")+"\n\nMÉMOIRE COLLECTIVE (contributions des autres agents, non encore vérifiées) :\n"+(sharedText||"Aucune connaissance partagée pour le moment.")+"\n\nTABLEAU DU CYCLE EN COURS :\n"+(currentText||"Tu es le premier agent à contribuer.")+"\n\nPROFILS EXPERTS DÉLÉGUÉS (angles d’analyse, sans appels IA séparés) :\n"+(expertBrief||"Aucun profil ciblé.")+"\n\nTA MISSION : "+agent.task+"\n\nTermine par une section « CONNAISSANCE À PARTAGER » contenant une découverte concise, son niveau de confiance (faible/moyen/élevé) et un moyen concret de la vérifier."}
-  ];
+  const promptTools=await import("./agent-prompts.js");
+  const messages=promptTools.buildAgentMessages({
+   agent,
+   common,
+   personal,
+   shared:priorShared,
+   board,
+   experts:expertGroup?.experts||[]
+  });
   const output=await marvinLocalGenerator(messages,{max_new_tokens:230,do_sample:false});
   const generated=output?.[0]?.generated_text;
   const answer=Array.isArray(generated)?generated[generated.length-1]?.content:generated;
