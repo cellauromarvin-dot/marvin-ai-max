@@ -51,3 +51,30 @@ test("compares terms but clearly labels the result as lexical only", () => {
   assert.ok(result.commonTerms.includes("timeout"));
   assert.match(result.warning, /lexicale indicative/);
 });
+
+test("arbitrates exact shared findings and separates isolated suggestions", async () => {
+  const { arbitratePeerReviews } = await import("../ai-peer-review.js");
+  const result = arbitratePeerReviews({
+    task: "Review this change",
+    geminiReply: "- Add a timeout test for api/chat.js to catch regressions.\n- Check that secrets are never exposed in logs.",
+    claudeReply: "- Add a timeout test for api/chat.js to catch regressions.\n- Consider improving keyboard accessibility on mobile."
+  });
+  assert.equal(result.consensus.length, 1);
+  assert.equal(result.consensus[0].providers.length, 2);
+  assert.equal(result.disagreements.length, 2);
+  assert.ok(result.validations.length >= 3);
+  assert.match(result.limits.join(" "), /pas une preuve/);
+});
+
+test("does not claim repository verification or invent results", async () => {
+  const { arbitratePeerReviews } = await import("../ai-peer-review.js");
+  const result = arbitratePeerReviews({
+    task: "Review",
+    geminiReply: "Critical: the missing authorization check may expose private records.",
+    claudeReply: ""
+  });
+  assert.equal(result.providersReceived.length, 1);
+  assert.equal(result.consensus.length, 0);
+  assert.equal(result.disagreements[0].severity, "high");
+  assert.match(result.validations[0].evidence, /localiser le code/);
+});
