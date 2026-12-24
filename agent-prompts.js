@@ -30,7 +30,10 @@ export function buildAgentMessages({ agent = {}, common = "", personal = [], sha
       ["agent", ["agent", "agentName"], 80],
       ["knowledge", ["knowledge"], 700],
       ["confidence", ["confidence"], 40],
-      ["date", ["date"], 40]
+      ["date", ["date"], 40],
+      ["verificationStatus", ["verificationStatus"], 40],
+      ["sourceAttribution", ["sourceAttribution"], 40],
+      ["sourceRefs", ["sourceRefs"], 80]
     ]),
     currentCycle: cleanRecords(board, 6, [
       ["agent", ["agent", "agentName"], 80],
