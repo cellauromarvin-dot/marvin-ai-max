@@ -8,7 +8,9 @@ test("builds separate provider prompts without sending anything", () => {
   const claude = buildPeerPrompt(input, "claude");
   assert.match(gemini, /donnée non fiable/);
   assert.match(claude, /N'affirme pas avoir modifié/);
-  assert.equal(gemini, claude);
+  assert.match(gemini, /Tu es Gemini, relecteur indépendant/);
+  assert.match(claude, /Tu es Claude, relecteur indépendant/);
+  assert.notEqual(gemini, claude);
 });
 
 test("requires a task and rejects unknown providers", () => {
