@@ -28,3 +28,19 @@ test("caption timing gives longer lines proportionally more screen time", async 
   assert.equal(invoke(2, 10), values[1]);
   assert.equal(invoke(10, 10), values[1]);
 });
+
+
+test("automatic storyboard preserves manually selected images and skips duplicates", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function autoFilm()");
+  const end = html.indexOf("\nfunction startMusic()", start);
+  assert.ok(start >= 0 && end > start, "autoFilm function is present");
+  const autoFilm = html.slice(start, end);
+  assert.doesNotMatch(autoFilm, /activeImages\s*=\s*\[\]/, "manual selections must not be cleared");
+  assert.match(autoFilm, /activeImages\.some\(scene=>scene\.page===info\.descriptionurl\)/);
+  assert.match(autoFilm, /activeImages\.length>=6/);
+  assert.match(autoFilm, /unique\.length&&activeImages\.length<6/);
+  assert.match(autoFilm, /clauses\.slice\(0,6\)/, "up to six distinct story clauses can be searched");
+  assert.match(autoFilm, /Array\.from\(\{length:6\}/, "long single-sentence ideas are split into six search queries");
+  assert.match(autoFilm, /\[\.\.\.new Set\(queries\)\]\.slice\(0,6\)/, "the search queue can contain six unique queries");
+});
