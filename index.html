@@ -473,7 +473,7 @@ async function runLocalModelAgentCouncil(){
   confidence:item.confidence||"à vérifier",date:item.date||"",
   verificationStatus:item.verification?.status||"unverified",
   sourceAttribution:item.verification?.sourceAttribution||"legacy_unknown",
-  sourceRefs:(item.verification?.sourceRefs||[]).map(source=>source.id).filter(Boolean).join(","),
+  sourceRefs:(Array.isArray(item.verification?.sourceRefs)?item.verification.sourceRefs:[]).map(source=>source?.id).filter(Boolean).join(","),
   scientificReview:item.verification?.scientificReview||"pending",
   reliabilityReview:item.verification?.reliabilityReview||"pending"
  }));
