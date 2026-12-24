@@ -36,7 +36,7 @@ test("automatic storyboard preserves manually selected images and skips duplicat
   const end = html.indexOf("\nfunction startMusic()", start);
   assert.ok(start >= 0 && end > start, "autoFilm function is present");
   const autoFilm = html.slice(start, end);
-  assert.doesNotMatch(autoFilm, /activeImages\\s*=\\s*\\[\\]/, "manual selections must not be cleared");
-  assert.match(autoFilm, /activeImages\\.some\\(scene=>scene\\.page===info\\.descriptionurl\\)/);
-  assert.match(autoFilm, /activeImages\\.length>=6/);
+  assert.doesNotMatch(autoFilm, /activeImages\s*=\s*\[\]/, "manual selections must not be cleared");
+  assert.match(autoFilm, /activeImages\.some\(scene=>scene\.page===info\.descriptionurl\)/);
+  assert.match(autoFilm, /activeImages\.length>=6/);
 });
