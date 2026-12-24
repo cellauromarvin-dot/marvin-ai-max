@@ -14,6 +14,16 @@ test("detects identical titles without deleting or merging records", () => {
   assert.equal(memories.length, 2);
 });
 
+test("does not treat missing or punctuation-only titles as identical", () => {
+  const report = analyzeMemory([
+    { id: "a", body: "Une découverte sur les réseaux thermiques." },
+    { id: "b", body: "Une note sur la mémoire collective." },
+    { id: "c", title: "!!!", body: "Une troisième information indépendante." },
+    { id: "d", title: "???", body: "Une quatrième information indépendante." }
+  ]);
+  assert.equal(report.duplicatePairs, 0);
+});
+
 test("detects close title and content pairs", () => {
   const report = analyzeMemory([
     { id: "a", title: "Projet chauffage Grenoble", body: "Installation chaudière gaz et sous station thermique." },
