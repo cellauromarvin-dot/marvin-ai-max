@@ -435,7 +435,11 @@ function localAgentDialogue(){
 async function runLocalModelAgentCouncil(){
  if(!marvinLocalGenerator)throw new Error("Charge d’abord le cerveau IA local dans l’onglet Discussion : les agents utiliseront ensuite ce modèle sur ton iPhone.");
  const base=localAgentDialogue();
- const knowledge=(data.knowledge||[]).slice(0,8).map(x=>String(x.title||"Source")+": "+String(x.text||"").slice(0,450)+" ["+String(x.url||"sans URL")+"]").join("\n");
+ const availableSources=(data.knowledge||[]).slice(0,8).map((source,index)=>({
+  id:"S"+(index+1),title:String(source.title||"Source").slice(0,180),
+  url:String(source.url||""),excerpt:String(source.text||"").slice(0,450)
+ })).filter(source=>/^https?:\/\//i.test(source.url));
+ const knowledge=availableSources.map(source=>"["+source.id+"] "+source.title+": "+source.excerpt+" ["+source.url+"]").join("\n");
  const projects=(data.projects||[]).filter(x=>x.status!=="Terminé").slice(0,5).map(x=>String(x.title||"Projet")+": "+String(x.body||"").slice(0,300)).join("\n");
  if(!Array.isArray(data.agentKnowledge))data.agentKnowledge=[];
  const hierarchy=await import("./agent-hierarchy.js");
@@ -452,7 +456,10 @@ async function runLocalModelAgentCouncil(){
  const missionQuery=[base.chosen?.title,base.chosen?.problem,base.chosen?.action].filter(Boolean).join(" ");
  const priorShared=memoryTools.rankAgentMemories(data.agentKnowledge,missionQuery,{limit:18,maxPerAgent:4}).map(item=>({
   agent:item.agentName,knowledge:String(item.knowledge||"").slice(0,700),
-  confidence:item.confidence||"à vérifier",date:item.date||""
+  confidence:item.confidence||"à vérifier",date:item.date||"",
+  verificationStatus:item.verification?.status||"unverified",
+  sourceAttribution:item.verification?.sourceAttribution||"legacy_unknown",
+  sourceRefs:(item.verification?.sourceRefs||[]).map(source=>source.id).filter(Boolean).join(",")
  }));
  const board=[];
  const transcript=[];
@@ -467,14 +474,18 @@ async function runLocalModelAgentCouncil(){
    personal,
    shared:priorShared,
    board,
-   experts:expertGroup?.experts||[]
+   experts:expertGroup?.experts||[],
+   availableSources
   });
   const output=await marvinLocalGenerator(messages,{max_new_tokens:230,do_sample:false});
   const generated=output?.[0]?.generated_text;
   const answer=Array.isArray(generated)?generated[generated.length-1]?.content:generated;
   const clean=String(answer||"").trim();
   if(!clean)throw new Error("L’agent "+agent.name+" n’a pas produit de réponse.");
-  const item={agentId:agent.id,agentName:agent.name,knowledge:clean.slice(0,1800),confidence:"à vérifier",date:new Date().toISOString(),status:"proposé"};
+  const knowledgeTools=await import("./agent-knowledge.js");
+  const item=knowledgeTools.createAgentKnowledgeRecord({
+   agentId:agent.id,agentName:agent.name,knowledge:clean,date:new Date().toISOString(),availableSources
+  });
   board.push(item);
   transcript.push("AGENT "+agent.name.toUpperCase()+" — "+agent.domain+"\n"+clean);
  }
@@ -494,7 +505,11 @@ async function runLocalModelAgentCouncil(){
  const safetyReview=String(safetyAnswer||"").trim();
  if(!safetyReview)throw new Error("La revue de fiabilité n'a pas produit de réponse.");
  transcript.push("ARBITRAGE DE FIABILITÉ — "+safetyReview);
- board.push(reviewTools.buildReviewRecord("scientifique",peerReview),reviewTools.buildReviewRecord("fiabilite",safetyReview));
+ const knowledgeTools=await import("./agent-knowledge.js");
+ board.push(
+  {...knowledgeTools.createAgentKnowledgeRecord({agentId:"scientifique",agentName:"Scientifique — revue croisée",knowledge:peerReview}),status:"revue proposée"},
+  {...knowledgeTools.createAgentKnowledgeRecord({agentId:"fiabilite",agentName:"Gardien de la fiabilité — arbitrage",knowledge:safetyReview}),status:"revue proposée"}
+ );
  // Every agent can consult these contributions in the next cycle. They remain unverified until reviewed.
  const existing=new Set(data.agentKnowledge.map(item=>String(item.agentId||"")+"|"+String(item.knowledge||"").slice(0,180)));
  for(const item of board){
