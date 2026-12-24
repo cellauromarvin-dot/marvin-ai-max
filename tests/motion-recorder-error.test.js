@@ -1,0 +1,11 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("MediaRecorder errors never expose a partial export as a completed video", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  assert.match(html, /recorder\.onerror\s*=\s*\(\)=>\{recorderFailed=true/);
+  assert.match(html, /if\(recorderFailed\)\{chunks=\[\];[\s\S]*?Export interrompu par une erreur/);
+  assert.match(html, /if\(recorderFailed\)\{chunks=\[\];[\s\S]*?\$\("generate"\)\.disabled=false/);
+  assert.match(html, /recorderFailed=false;const duration=/);
+});
