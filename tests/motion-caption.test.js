@@ -34,3 +34,8 @@ test("replaces the previous export object URL before creating another", async ()
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   assert.match(html, /if\(lastVideoUrl\)URL\.revokeObjectURL\(lastVideoUrl\);lastVideoUrl=URL\.createObjectURL\(lastVideoBlob\)/);
 });
+
+test("releases the current export object URL when the page is hidden", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  assert.match(html, /window\\.addEventListener\\("pagehide",\\(\\)=>\\{if\\(lastVideoUrl\\)\\{URL\\.revokeObjectURL\\(lastVideoUrl\\);lastVideoUrl=null\\}\\}\\)/);
+});
