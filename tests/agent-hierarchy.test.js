@@ -25,3 +25,37 @@ test("delegation is deterministic and respects selection limits", () => {
   assert.deepEqual(first, second);
   assert.equal(buildDelegationPlan("test", { perAgent: 99 }).groups[0].experts.length, 12);
 });
+
+import { buildReviewMessages, buildReviewRecord } from "../agent-review.js";
+
+const reviewBoard = [
+  { agentName: "Explorateur", knowledge: "Hypothèse nouvelle à tester." },
+  { agentName: "Ingénieur", knowledge: "Proposition de prototype." }
+];
+
+test("scientific review receives all contributions and a verification task", () => {
+  const messages = buildReviewMessages({ phase: "scientifique", board: reviewBoard });
+  assert.equal(messages.length, 2);
+  assert.match(messages[0].content, /relecteur scientifique/);
+  assert.match(messages[1].content, /Hypothèse nouvelle à tester/);
+  assert.match(messages[1].content, /vérifications concrètes/);
+});
+
+test("reliability review receives the scientific review and remains cautious", () => {
+  const messages = buildReviewMessages({ phase: "fiabilite", board: reviewBoard, peerReview: "Une preuve manque." });
+  assert.match(messages[1].content, /Une preuve manque/);
+  assert.match(messages[0].content, /contrôle humain/);
+});
+
+test("review records are bounded and explicitly unverified", () => {
+  const record = buildReviewRecord("scientifique", "x".repeat(2500), "2026-12-24T08:00:00.000Z");
+  assert.equal(record.knowledge.length, 1800);
+  assert.equal(record.confidence, "à vérifier");
+  assert.equal(record.status, "revue proposée");
+  assert.throws(() => buildReviewRecord("unknown", "test"));
+  assert.throws(() => buildReviewRecord("fiabilite", " "));
+});
+
+test("review phase rejects unknown labels", () => {
+  assert.throws(() => buildReviewMessages({ phase: "unknown", board: reviewBoard }));
+});
