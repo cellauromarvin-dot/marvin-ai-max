@@ -62,6 +62,93 @@ export function comparePeerReplies(review) {
   };
 }
 
+
+const FINDING_PATTERNS = [
+  { key: "security", label: "Sécurité", severity: "high", terms: ["secret", "token", "clé api", "api key", "injection", "xss", "cors", "authentification", "permission", "fuite"] },
+  { key: "data-loss", label: "Perte de données", severity: "high", terms: ["perte de données", "effacer", "suppression", "corruption", "écras", "migration"] },
+  { key: "crash", label: "Crash / stabilité", severity: "high", terms: ["crash", "exception", "undefined", "null pointer", "bloque", "plantage"] },
+  { key: "performance", label: "Performance", severity: "medium", terms: ["performance", "mémoire", "memory", "latence", "timeout", "boucle", "fuite mémoire"] },
+  { key: "tests", label: "Tests manquants", severity: "medium", terms: ["test", "tests", "couverture", "régression", "cas limite", "edge case"] },
+  { key: "accessibility", label: "Accessibilité / interface", severity: "low", terms: ["accessibilité", "accessibility", "clavier", "aria", "contraste", "mobile", "iphone"] }
+];
+
+function normalizedText(value) {
+  return String(value || "").toLocaleLowerCase("fr").normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "").replace(/\s+/g, " ").trim();
+}
+
+function extractReviewPoints(text, provider) {
+  const lines = String(text || "").split(/\n+/).map(line => line
+    .replace(/^\s*(?:[-*•]+|\d+[.)])\s*/, "").replace(/^#+\s*/, "").trim())
+    .filter(line => line.length >= 18 && line.length <= 420);
+  const seen = new Set();
+  return lines.map(line => {
+    const normalized = normalizedText(line);
+    if (seen.has(normalized)) return null;
+    seen.add(normalized);
+    const category = FINDING_PATTERNS.find(item => item.terms.some(term => normalized.includes(normalizedText(term))));
+    const severity = /critique|critical|bloquant|blocker|urgent|exploit/i.test(line) ? "high"
+      : /important|majeur|major|risque élevé/i.test(line) ? "medium"
+      : category?.severity || "unclassified";
+    return {
+      provider,
+      text: line,
+      normalized,
+      category: category?.label || "Observation générale",
+      categoryKey: category?.key || "general",
+      severity,
+      hasTestSuggestion: /test|vérifi|valider|reprodu|preuve|mesur/i.test(line),
+      hasCodeReference: /(?:[\w./-]+\.(?:js|html|json|css)|ligne\s+\d+|\b(?:function|const|let|class)\s+\w+)/i.test(line)
+    };
+  }).filter(Boolean).slice(0, 60);
+}
+
+export function arbitratePeerReviews(review) {
+  const normalized = createPeerReviewPackage(review);
+  const points = [
+    ...extractReviewPoints(normalized.replies.gemini, "Gemini"),
+    ...extractReviewPoints(normalized.replies.claude, "Claude")
+  ];
+  const grouped = new Map();
+  for (const point of points) {
+    const key = point.categoryKey + ":" + point.normalized
+      .replace(/[^a-z0-9 ]/g, "").split(" ").filter(word => word.length > 3).sort().join(" ");
+    const entry = grouped.get(key) || { ...point, providers: [], occurrences: 0 };
+    if (!entry.providers.includes(point.provider)) entry.providers.push(point.provider);
+    entry.occurrences++;
+    if (point.severity === "high") entry.severity = "high";
+    else if (point.severity === "medium" && entry.severity !== "high") entry.severity = "medium";
+    entry.hasTestSuggestion ||= point.hasTestSuggestion;
+    entry.hasCodeReference ||= point.hasCodeReference;
+    grouped.set(key, entry);
+  }
+  const findings = [...grouped.values()].map(item => ({
+    ...item,
+    agreement: item.providers.length === 2 ? "Consensus" : "Avis isolé"
+  })).sort((a, b) => {
+    const rank = { high: 0, medium: 1, low: 2, unclassified: 3 };
+    return rank[a.severity] - rank[b.severity] || b.providers.length - a.providers.length;
+  });
+  const validations = findings.map(item => ({
+    priority: item.severity,
+    finding: item.text,
+    source: item.providers.join(" + "),
+    action: item.hasTestSuggestion ? "Préciser puis exécuter le test cité" : "Créer un test reproductible ou une vérification concrète",
+    evidence: item.hasCodeReference ? "Référence de code à vérifier dans le dépôt" : "Aucune référence de code détectée : localiser le code concerné"
+  }));
+  return {
+    providersReceived: ["Gemini", "Claude"].filter(provider => normalized.replies[provider.toLowerCase()]),
+    consensus: findings.filter(item => item.providers.length === 2),
+    disagreements: findings.filter(item => item.providers.length === 1),
+    validations,
+    limits: [
+      "Arbitrage heuristique local : aucune compréhension sémantique complète n'est garantie.",
+      "Un consensus n'est pas une preuve. Les avis n'ont pas été vérifiés contre le dépôt.",
+      "Les priorités sont des indices lexicaux ; exécuter les tests et examiner le code avant d'agir."
+    ]
+  };
+}
+
 export function parsePeerReviewImport(text) {
   const raw = boundedText(text, MAX_PACKAGE);
   const parsed = JSON.parse(raw);
