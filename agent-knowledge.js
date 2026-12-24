@@ -114,6 +114,8 @@ export function applyHumanKnowledgeReview(record, {
   };
   return {
     ...record,
+    confidence: decision === "verified" ? "vérifiée par humain" : "rejetée par humain",
+    status: decision === "verified" ? "validée humainement" : "écartée humainement",
     verification: {
       ...verification,
       status: decision === "verified" ? "human_verified" : "human_rejected",
