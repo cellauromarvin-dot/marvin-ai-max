@@ -7,7 +7,7 @@ test("keeps agent mission in the system message and context in untrusted JSON", 
     agent: { name: "Scientifique", domain: "preuves", task: "Vérifie les affirmations." },
     common: "objectif normal",
     personal: ["souvenir"],
-    shared: [{ agentName: "Explorateur", knowledge: "idée", verificationStatus: "unverified", sourceAttribution: "agent_cited", sourceRefs: "S1" }],
+    shared: [{ agentName: "Explorateur", knowledge: "idée", verificationStatus: "unverified", sourceAttribution: "agent_cited", sourceRefs: "S1", scientificReview: "completed_unverified", reliabilityReview: "completed_unverified" }],
     board: [{ agentName: "Ingénieur", knowledge: "prototype" }],
     experts: [{ specialty: "statistiques", lens: "preuve", method: "répliquer" }],
     availableSources: [{ id: "S1", title: "Documentation", url: "https://example.com", excerpt: "Passage source" }]
@@ -26,6 +26,8 @@ test("keeps agent mission in the system message and context in untrusted JSON", 
   assert.equal(payload.availableSources[0].id, "S1");
   assert.equal(payload.sharedMemory[0].verificationStatus, "unverified");
   assert.equal(payload.sharedMemory[0].sourceRefs, "S1");
+  assert.equal(payload.sharedMemory[0].scientificReview, "completed_unverified");
+  assert.equal(payload.sharedMemory[0].reliabilityReview, "completed_unverified");
 });
 
 test("does not promote injected memory or contribution text into system instructions", () => {
