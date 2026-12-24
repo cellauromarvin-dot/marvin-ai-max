@@ -13,7 +13,7 @@ jobs:
           node-version: 20
       - name: Validate server API and service worker JavaScript
         run: |
-          for file in api/*.js sw.js memory-matrix.js; do
+          for file in api/*.js sw.js memory-matrix.js ai-peer-review.js; do
             node --check "$file"
             echo "$file syntax OK"
           done
