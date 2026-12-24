@@ -28,3 +28,9 @@ test("caption timing gives longer lines proportionally more screen time", async 
   assert.equal(invoke(2, 10), values[1]);
   assert.equal(invoke(10, 10), values[1]);
 });
+
+
+test("motion studio keeps its bottom controls above the iPhone home indicator", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  assert.match(html, /padding:18px 18px calc\(18px \+ env\(safe-area-inset-bottom\)\)/);
+});
