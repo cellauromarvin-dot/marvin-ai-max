@@ -1,0 +1,31 @@
+name: MARVIN continuous agent cycle
+on:
+  schedule:
+    - cron: '17 */6 * * *'
+  workflow_dispatch:
+  push:
+    branches: ['feature/ai-peer-review-free-first']
+permissions:
+  contents: read
+concurrency:
+  group: marvin-agent-cycle
+  cancel-in-progress: false
+jobs:
+  collaborate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Run local agent council and arbitrator
+        run: node scripts/agent-cycle.js
+      - name: Publish cycle report
+        uses: actions/upload-artifact@v4
+        with:
+          name: marvin-agent-cycle-${{ github.run_number }}
+          path: |
+            agent-reports/latest.md
+            agent-reports/latest.json
+          retention-days: 14
