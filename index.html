@@ -474,6 +474,23 @@ async function runLocalModelAgentCouncil(){
   board.push(item);
   transcript.push("AGENT "+agent.name.toUpperCase()+" — "+agent.domain+"\n"+clean);
  }
+ // Two review passes challenge the six contributions before shared-memory storage.
+ const reviewTools=await import("./agent-review.js");
+ const peerMessages=reviewTools.buildReviewMessages({phase:"scientifique",board});
+ const peerOutput=await marvinLocalGenerator(peerMessages,{max_new_tokens:260,do_sample:false});
+ const peerGenerated=peerOutput?.[0]?.generated_text;
+ const peerAnswer=Array.isArray(peerGenerated)?peerGenerated[peerGenerated.length-1]?.content:peerGenerated;
+ const peerReview=String(peerAnswer||"").trim();
+ if(!peerReview)throw new Error("La revue scientifique n'a pas produit de réponse.");
+ transcript.push("REVUE SCIENTIFIQUE CROISÉE — "+peerReview);
+ const safetyMessages=reviewTools.buildReviewMessages({phase:"fiabilite",board,peerReview});
+ const safetyOutput=await marvinLocalGenerator(safetyMessages,{max_new_tokens:260,do_sample:false});
+ const safetyGenerated=safetyOutput?.[0]?.generated_text;
+ const safetyAnswer=Array.isArray(safetyGenerated)?safetyGenerated[safetyGenerated.length-1]?.content:safetyGenerated;
+ const safetyReview=String(safetyAnswer||"").trim();
+ if(!safetyReview)throw new Error("La revue de fiabilité n'a pas produit de réponse.");
+ transcript.push("ARBITRAGE DE FIABILITÉ — "+safetyReview);
+ board.push(reviewTools.buildReviewRecord("scientifique",peerReview),reviewTools.buildReviewRecord("fiabilite",safetyReview));
  // Every agent can consult these contributions in the next cycle. They remain unverified until reviewed.
  const existing=new Set(data.agentKnowledge.map(item=>String(item.agentId||"")+"|"+String(item.knowledge||"").slice(0,180)));
  for(const item of board){
@@ -484,13 +501,13 @@ async function runLocalModelAgentCouncil(){
  const sharedSummary=board.map(item=>"• "+item.agentName+" : "+item.knowledge.slice(0,420)).join("\n");
  const report="SOCIÉTÉ LOCALE MARVIN AI MAX — "+new Date().toLocaleString("fr-FR")+"\n\n"+
   "HIÉRARCHIE : 1 000 profils experts virtuels répartis entre six super-agents ; "+delegation.totalSelected+" profils sélectionnés pour ce cycle. Ce ne sont pas 1 000 appels IA.\n"+
-  "SIX AGENTS SPÉCIALISÉS — MÉMOIRES INDIVIDUELLES ET TABLEAU COLLECTIF\n"+
+  "SIX AGENTS SPÉCIALISÉS + DEUX REVUES CROISÉES\n"+
   transcript.join("\n\n")+
   "\n\nTRANSMISSION DES CONNAISSANCES\n"+sharedSummary+
   "\n\nMÉMOIRE COLLECTIVE : "+data.agentKnowledge.length+" contributions conservées sur cet appareil. Chaque agent reçoit les contributions antérieures des autres et sa propre mémoire lors du prochain cycle.\n"+
   "FIABILITÉ : les nouvelles contributions sont marquées « à vérifier » ; elles ne deviennent pas des faits validés automatiquement.\n"+
-  "LIMITES : les six agents utilisent le même modèle local chargé sur l'appareil, avec des rôles et mémoires distincts. Ce ne sont pas six modèles indépendants. Aucun code n'a été modifié.";
- return {...base,report,roles:"6 agents spécialisés avec mémoires individuelles et mémoire collective locale",rounds:6,modelDriven:true};
+  "LIMITES : les six agents et les deux relecteurs utilisent le même modèle local chargé sur l'appareil. Les deux revues sont des passes supplémentaires du même modèle, pas des intelligences indépendantes. Les avis restent à vérifier par un humain. Aucun code n'a été modifié.";
+ return {...base,report,roles:"6 agents spécialisés avec mémoires individuelles et mémoire collective locale",rounds:8,modelDriven:true};
 }
 
 function rememberAgentDebate(debate,source){
