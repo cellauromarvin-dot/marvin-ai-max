@@ -22,6 +22,10 @@ test("keeps agent mission in the system message and context in untrusted JSON", 
   assert.match(messages[1].content, /contrôle humain/);
   assert.match(messages[1].content, /S1/);
   assert.match(messages[1].content, /contrôle humain/);
+  const payload = JSON.parse(messages[1].content.split("\n")[1]);
+  assert.equal(payload.availableSources[0].id, "S1");
+  assert.equal(payload.sharedMemory[0].verificationStatus, "unverified");
+  assert.equal(payload.sharedMemory[0].sourceRefs, "S1");
 });
 
 test("does not promote injected memory or contribution text into system instructions", () => {
