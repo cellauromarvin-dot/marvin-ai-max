@@ -152,5 +152,6 @@ if(incomingNarration)$("narration").value=incomingNarration;
 if(["10","15","20","30"].includes(incomingDuration||""))$("duration").value=incomingDuration;
 if(["portrait","landscape","square"].includes(incomingRatio||""))$("ratio").value=incomingRatio;
 if(incomingIdea&&!incomingNarration)makeStory();
+window.addEventListener("pagehide",()=>{if(lastVideoUrl){URL.revokeObjectURL(lastVideoUrl);lastVideoUrl=null}});
 draw(0,1,"MARVIN AI MAX",["TON IDÉE, EN MOUVEMENT"],palettes[0]);})();
 </script></body></html>
