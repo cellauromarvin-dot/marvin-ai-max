@@ -29,6 +29,12 @@ test("shared selection limits each agent while preserving diversity", () => {
   assert.ok(result.some(item => item.agentId === "c"));
 });
 
+test("equal relevance uses the recorded date before input order", () => {
+  const older = memory("a", "même sujet pertinent", "2026-12-01T10:00:00.000Z");
+  const newer = memory("b", "même sujet pertinent", "2026-12-20T10:00:00.000Z");
+  assert.deepEqual(rankAgentMemories([older, newer], "sujet pertinent", { limit: 2 }), [newer, older]);
+});
+
 test("personal selection can be restricted to one agent", () => {
   const own = memory("scientifique", "vérifier les sources et les preuves");
   const other = memory("architecte", "concevoir une architecture modulaire");
