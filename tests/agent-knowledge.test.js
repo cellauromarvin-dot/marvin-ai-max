@@ -41,10 +41,14 @@ test("legacy memories stay unverified and are never upgraded implicitly", () => 
   assert.equal(verification.status, "unverified");
   assert.equal(verification.sourceAttribution, "legacy_unknown");
   assert.equal(verification.humanReview, "pending");
+  assert.equal(verification.scientificReview, "pending");
+  assert.deepEqual(verification.reviewNotes, { scientific: "", reliability: "" });
 });
 
 test("human validation requires a concrete evidence note and records an audit trail", () => {
   const record = createAgentKnowledgeRecord({ knowledge: "Résultat à contrôler." });
+  record.verification.scientificReview = "completed_unverified";
+  record.verification.reviewNotes.scientific = "Avis automatique : vérifier la documentation.";
   assert.throws(() => applyHumanKnowledgeReview(record, { decision: "verified", evidence: "ok" }));
   const reviewed = applyHumanKnowledgeReview(record, {
     decision: "verified",
@@ -55,6 +59,8 @@ test("human validation requires a concrete evidence note and records an audit tr
   assert.equal(reviewed.verification.humanReview, "completed");
   assert.equal(reviewed.verification.reviewHistory.length, 1);
   assert.equal(reviewed.verification.reviewHistory[0].reviewer, "human");
+  assert.equal(reviewed.verification.scientificReview, "completed_unverified");
+  assert.equal(reviewed.verification.reviewNotes.scientific, "Avis automatique : vérifier la documentation.");
   assert.equal(reviewed.status, "validée humainement");
   assert.equal(reviewed.confidence, "vérifiée par humain");
   assert.equal(record.verification.status, "unverified");
