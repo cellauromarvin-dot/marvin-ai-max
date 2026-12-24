@@ -39,4 +39,5 @@ test("automatic storyboard preserves manually selected images and skips duplicat
   assert.doesNotMatch(autoFilm, /activeImages\s*=\s*\[\]/, "manual selections must not be cleared");
   assert.match(autoFilm, /activeImages\.some\(scene=>scene\.page===info\.descriptionurl\)/);
   assert.match(autoFilm, /activeImages\.length>=6/);
+  assert.match(autoFilm, /unique\.length&&activeImages\.length<6/);
 });
