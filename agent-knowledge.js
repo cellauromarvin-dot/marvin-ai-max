@@ -57,6 +57,7 @@ export function createAgentKnowledgeRecord({
       sourceRefs,
       scientificReview: "pending",
       reliabilityReview: "pending",
+      reviewNotes: { scientific: "", reliability: "" },
       humanReview: "pending",
       reviewHistory: []
     }
@@ -72,6 +73,7 @@ export function getKnowledgeVerification(record) {
       sourceRefs: [],
       scientificReview: "pending",
       reliabilityReview: "pending",
+      reviewNotes: { scientific: "", reliability: "" },
       humanReview: "pending",
       reviewHistory: []
     };
@@ -82,8 +84,12 @@ export function getKnowledgeVerification(record) {
     sourceAttribution: ["agent_cited", "none", "legacy_unknown"].includes(value.sourceAttribution)
       ? value.sourceAttribution : "legacy_unknown",
     sourceRefs: Array.isArray(value.sourceRefs) ? value.sourceRefs.slice(0, 8) : [],
-    scientificReview: "pending",
-    reliabilityReview: "pending",
+    scientificReview: value.scientificReview === "completed_unverified" ? "completed_unverified" : "pending",
+    reliabilityReview: value.reliabilityReview === "completed_unverified" ? "completed_unverified" : "pending",
+    reviewNotes: {
+      scientific: boundedText(value.reviewNotes?.scientific, 1200),
+      reliability: boundedText(value.reviewNotes?.reliability, 1200)
+    },
     humanReview: value.humanReview === "completed" ? "completed" : "pending",
     reviewHistory: Array.isArray(value.reviewHistory) ? value.reviewHistory.slice(-10) : []
   };
