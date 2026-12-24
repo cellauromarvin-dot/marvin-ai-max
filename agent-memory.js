@@ -51,7 +51,15 @@ export function rankAgentMemories(records, query, options = {}) {
       return { record, index, score };
     })
     .filter(Boolean)
-    .sort((a, b) => b.score - a.score || b.index - a.index);
+    .sort((a, b) => {
+      if (b.score !== a.score) return b.score - a.score;
+      const aDate = Date.parse(a.record.date || "");
+      const bDate = Date.parse(b.record.date || "");
+      if (Number.isFinite(aDate) && Number.isFinite(bDate) && aDate !== bDate) {
+        return bDate - aDate;
+      }
+      return b.index - a.index;
+    });
 
   const selected = [];
   const counts = new Map();
