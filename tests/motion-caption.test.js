@@ -40,4 +40,7 @@ test("automatic storyboard preserves manually selected images and skips duplicat
   assert.match(autoFilm, /activeImages\.some\(scene=>scene\.page===info\.descriptionurl\)/);
   assert.match(autoFilm, /activeImages\.length>=6/);
   assert.match(autoFilm, /unique\.length&&activeImages\.length<6/);
+  assert.match(autoFilm, /clauses\.slice\(0,6\)/, "up to six distinct story clauses can be searched");
+  assert.match(autoFilm, /Array\.from\(\{length:6\}/, "long single-sentence ideas are split into six search queries");
+  assert.match(autoFilm, /new Set\(queries\)\)\.slice\(0,6\)/, "the search queue can contain six unique queries");
 });
