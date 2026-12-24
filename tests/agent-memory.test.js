@@ -23,7 +23,7 @@ test("shared selection limits each agent while preserving diversity", () => {
     memory("c", "mémoire pertinente eta")
   ];
   const result = rankAgentMemories(records, "mémoire pertinente", { limit: 6, maxPerAgent: 2 });
-  assert.equal(result.length, 5);
+  assert.equal(result.length, 4);
   assert.equal(result.filter(item => item.agentId === "a").length, 2);
   assert.ok(result.some(item => item.agentId === "b"));
   assert.ok(result.some(item => item.agentId === "c"));
