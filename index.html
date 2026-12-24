@@ -674,4 +674,5 @@ if(document.readyState==="loading")document.addEventListener("DOMContentLoaded",
 if(window.MutationObserver){const sourceCleaner=new MutationObserver(()=>removeLeakedSourceText());sourceCleaner.observe(document.body,{childList:true,subtree:true});}
 load();
 </script><script>if("serviceWorker" in navigator && location.protocol.startsWith("http")){window.addEventListener("load",()=>navigator.serviceWorker.register("./sw.js").catch(err=>console.warn("Service worker:",err)));}</script>
+<script type="module" src="./ai-peer-review.js"></script>
 </body></html>
