@@ -39,11 +39,11 @@ test("replaces the previous export object URL before creating another", async ()
 test("automatic storyboard keeps manual selections and skips already selected Commons images", async () => {
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   const start = html.indexOf("async function autoFilm()");
-  const end = html.indexOf("\\nfunction startMusic()", start);
+  const end = html.indexOf("\nfunction startMusic()", start);
   assert.ok(start >= 0 && end > start, "autoFilm function is present");
   const autoFilm = html.slice(start, end);
-  assert.doesNotMatch(autoFilm, /activeImages\\s*=\\s*\\[\\]/, "manual selections must not be cleared");
-  assert.match(autoFilm, /activeImages\\.some\\(scene=>scene\\.page===info\\.descriptionurl\\)/);
-  assert.match(autoFilm, /activeImages\\.length>=6/);
-  assert.match(autoFilm, /unique\\.length&&activeImages\\.length<6/);
+  assert.doesNotMatch(autoFilm, /activeImages\s*=\s*\[\]/, "manual selections must not be cleared");
+  assert.match(autoFilm, /activeImages\.some\(scene=>scene\.page===info\.descriptionurl\)/);
+  assert.match(autoFilm, /activeImages\.length>=6/);
+  assert.match(autoFilm, /unique\.length&&activeImages\.length<6/);
 });
