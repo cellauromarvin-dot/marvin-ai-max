@@ -4,8 +4,8 @@ import { readFile } from "node:fs/promises";
 
 test("video captions split on real whitespace before applying the two-line limit", async () => {
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
-  assert.match(html, /caption\.split\(\/\\s\+\/\)/);
-  assert.doesNotMatch(html, /caption\.split\(\/\\\\s\+\/\)/);
+  assert.match(html, /caption\.split\(\/\s\+\/\)/);
+  assert.doesNotMatch(html, /caption\.split\(\/\\s\+\/\)/);
   assert.match(html, /if\(captionLines\.length>2\)/);
 });
 
@@ -42,11 +42,11 @@ test("automatic storyboard preserves manual images, deduplicates sources and fil
   const end = html.indexOf("\nfunction startMusic()", start);
   assert.ok(start >= 0 && end > start, "autoFilm function is present");
   const autoFilm = html.slice(start, end);
-  assert.doesNotMatch(autoFilm, /activeImages\\s*=\\s*\\[\\]/, "manual selections must not be cleared");
-  assert.match(autoFilm, /activeImages\\.some\\(scene=>scene\\.page===info\\.descriptionurl\\)/);
-  assert.match(autoFilm, /activeImages\\.length>=6/);
-  assert.match(autoFilm, /unique\\.length&&activeImages\\.length<6/);
-  assert.match(autoFilm, /clauses\\.slice\\(0,6\\)/);
-  assert.match(autoFilm, /Array\\.from\\(\\{length:6\\}/);
-  assert.match(autoFilm, /\\[\\.\\.\\.new Set\\(queries\\)\\]\\.slice\\(0,6\\)/);
+  assert.doesNotMatch(autoFilm, /activeImages\s*=\s*\[\]/, "manual selections must not be cleared");
+  assert.match(autoFilm, /activeImages\.some\(scene=>scene\.page===info\.descriptionurl\)/);
+  assert.match(autoFilm, /activeImages\.length>=6/);
+  assert.match(autoFilm, /unique\.length&&activeImages\.length<6/);
+  assert.match(autoFilm, /clauses\.slice\(0,6\)/);
+  assert.match(autoFilm, /Array\.from\(\{length:6\}/);
+  assert.match(autoFilm, /\[\.\.\.new Set\(queries\)\]\.slice\(0,6\)/);
 });
