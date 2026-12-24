@@ -448,7 +448,9 @@ async function runLocalModelAgentCouncil(){
   {id:"contradicteur",name:"Contradicteur",domain:"contre-arguments et détection d'erreurs",task:"Cherche activement les erreurs, contradictions, biais et hypothèses non démontrées dans le tableau partagé."},
   {id:"fiabilite",name:"Gardien de la fiabilité",domain:"sécurité, coûts et qualité",task:"Vérifie les risques de sécurité, confidentialité, coûts, dérives et fiabilité. Propose des garde-fous mesurables."}
  ];
- const priorShared=data.agentKnowledge.slice(-18).map(item=>({
+ const memoryTools=await import("./agent-memory.js");
+ const missionQuery=[base.chosen?.title,base.chosen?.problem,base.chosen?.action].filter(Boolean).join(" ");
+ const priorShared=memoryTools.rankAgentMemories(data.agentKnowledge,missionQuery,{limit:18,maxPerAgent:4}).map(item=>({
   agent:item.agentName,knowledge:String(item.knowledge||"").slice(0,700),
   confidence:item.confidence||"à vérifier",date:item.date||""
  }));
@@ -456,7 +458,7 @@ async function runLocalModelAgentCouncil(){
  const transcript=[];
  const common="OBJECTIF : améliorer MARVIN AI MAX utilement, gratuitement et sans action risquée.\nPROPOSITION INITIALE : "+JSON.stringify(base.chosen)+"\nPROJETS ACTIFS : "+(projects||"aucun") +"\nSOURCES DOCUMENTAIRES : "+(knowledge||"aucune");
  for(const agent of roles){
-  const personal=data.agentKnowledge.filter(item=>item.agentId===agent.id).slice(-4).map(item=>String(item.knowledge||"").slice(0,500));
+  const personal=memoryTools.rankAgentMemories(data.agentKnowledge,missionQuery+" "+agent.task,{limit:4,agentId:agent.id}).map(item=>String(item.knowledge||"").slice(0,500));
   const expertGroup=delegation.groups.find(group=>group.superAgentId===agent.id);
   const promptTools=await import("./agent-prompts.js");
   const messages=promptTools.buildAgentMessages({
