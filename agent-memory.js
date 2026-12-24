@@ -34,6 +34,7 @@ export function rankAgentMemories(records, query, options = {}) {
   const ranked = records
     .map((record, index) => {
       if (!record || typeof record !== "object") return null;
+      if (record.verification?.status === "human_rejected") return null;
       if (agentId !== null && String(record.agentId || "") !== agentId) return null;
       const knowledge = String(record.knowledge || "");
       if (!knowledge.trim()) return null;
@@ -43,7 +44,7 @@ export function rankAgentMemories(records, query, options = {}) {
         record.title || "",
         knowledge
       ].join(" ")));
-      let score = 0;
+      let score = record.verification?.status === "human_verified" ? 2 : 0;
       for (const term of queryTerms) {
         if (memoryTerms.has(term)) score += term.length >= 7 ? 2 : 1;
       }
