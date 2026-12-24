@@ -28,3 +28,9 @@ test("caption timing gives longer lines proportionally more screen time", async 
   assert.equal(invoke(2, 10), values[1]);
   assert.equal(invoke(10, 10), values[1]);
 });
+
+
+test("replaces the previous export object URL before creating another", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  assert.match(html, /if\(lastVideoUrl\)URL\.revokeObjectURL\(lastVideoUrl\);lastVideoUrl=URL\.createObjectURL\(lastVideoBlob\)/);
+});
