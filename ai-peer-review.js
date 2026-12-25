@@ -124,7 +124,8 @@ export function arbitratePeerReviews(review) {
   }
   const findings = [...grouped.values()].map(item => ({
     ...item,
-    agreement: item.providers.length === 2 ? "Consensus" : "Avis isolé"
+    agreement: item.providers.length === 2 ? "Convergence textuelle" : "Avis isolé",
+    verificationStatus: "unverified"
   })).sort((a, b) => {
     const rank = { high: 0, medium: 1, low: 2, unclassified: 3 };
     return rank[a.severity] - rank[b.severity] || b.providers.length - a.providers.length;
@@ -143,7 +144,7 @@ export function arbitratePeerReviews(review) {
     validations,
     limits: [
       "Arbitrage heuristique local : aucune compréhension sémantique complète n'est garantie.",
-      "Un consensus n'est pas une preuve. Les avis n'ont pas été vérifiés contre le dépôt.",
+      "Une convergence textuelle n'est pas une preuve : chaque constat reste unverified tant qu'une source ou un test n'a pas été contrôlé.",
       "Les priorités sont des indices lexicaux ; exécuter les tests et examiner le code avant d'agir."
     ]
   };
