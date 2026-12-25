@@ -39,9 +39,9 @@ test("replaces the previous export object URL before creating another", async ()
 test("every caption receives a readable minimum display time", async () => {
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   const start = html.indexOf("function getCaption(");
-  const end = html.indexOf("\\nfunction palette", start);
+  const end = html.indexOf("\nfunction palette", start);
   assert.ok(start >= 0 && end > start, "getCaption function is present");
-  const narration = { value: "Court.\\nUne phrase beaucoup plus longue." };
+  const narration = { value: "Court.\nUne phrase beaucoup plus longue." };
   const getCaption = new Function("$", "return (" + html.slice(start, end) + ")")(
     id => id === "narration" ? narration : null
   );
