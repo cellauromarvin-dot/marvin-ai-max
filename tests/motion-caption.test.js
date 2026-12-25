@@ -25,7 +25,8 @@ test("caption timing gives longer lines proportionally more screen time", async 
   const invoke = (time, duration) => getCaption.call(null, time, duration);
   assert.equal(invoke(0, 10), values[0]);
   assert.equal(invoke(1, 10), values[0]);
-  assert.equal(invoke(2, 10), values[1]);
+  assert.equal(invoke(2, 10), values[0]);
+  assert.equal(invoke(2.6, 10), values[1]);
   assert.equal(invoke(10, 10), values[1]);
 });
 
