@@ -34,3 +34,10 @@ test("replaces the previous export object URL before creating another", async ()
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   assert.match(html, /if\(lastVideoUrl\)URL\.revokeObjectURL\(lastVideoUrl\);lastVideoUrl=URL\.createObjectURL\(lastVideoBlob\)/);
 });
+
+test("audio context must be running before music tracks are returned", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  assert.match(html, /async function ensureAudioContextRunning\(context\)\s*\{\s*if\(context\.state===\"suspended\"\)await context\.resume\(\);\s*return context\.state===\"running\";/);
+  assert.match(html, /async function startMusic\(\)[\s\S]*?if\(!await ensureAudioContextRunning\(audioContext\)\)/);
+  assert.match(html, /const audioTracks=await startMusic\(\);audioTracks\.forEach/);
+});
