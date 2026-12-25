@@ -34,3 +34,11 @@ test("replaces the previous export object URL before creating another", async ()
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   assert.match(html, /if\(lastVideoUrl\)URL\.revokeObjectURL\(lastVideoUrl\);lastVideoUrl=URL\.createObjectURL\(lastVideoBlob\)/);
 });
+
+test("keeps the previous successful export when a recorder produces no data", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const stopHandler = html.slice(html.indexOf("recorder.onstop="), html.indexOf("recorder.start("));
+  assert.match(stopHandler, /!chunks\.some\(chunk=>chunk&&chunk\.size>0\)/);
+  assert.ok(stopHandler.indexOf("Aucune donnée vidéo") < stopHandler.indexOf("lastVideoBlob=new Blob(chunks"));
+  assert.match(stopHandler, /dernier export réussi est conservé/);
+});
