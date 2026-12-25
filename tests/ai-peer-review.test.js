@@ -63,6 +63,8 @@ test("arbitrates exact shared findings and separates isolated suggestions", asyn
   });
   assert.equal(result.consensus.length, 1);
   assert.equal(result.consensus[0].providers.length, 2);
+  assert.equal(result.consensus[0].agreement, "Convergence textuelle");
+  assert.equal(result.consensus[0].verificationStatus, "unverified");
   assert.equal(result.disagreements.length, 2);
   assert.ok(result.validations.length >= 3);
   assert.match(result.limits.join(" "), /pas une preuve/);
