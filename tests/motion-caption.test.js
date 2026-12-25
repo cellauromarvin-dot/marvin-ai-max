@@ -34,3 +34,23 @@ test("replaces the previous export object URL before creating another", async ()
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   assert.match(html, /if\(lastVideoUrl\)URL\.revokeObjectURL\(lastVideoUrl\);lastVideoUrl=URL\.createObjectURL\(lastVideoBlob\)/);
 });
+
+
+test("every caption receives a readable minimum display time", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const start = html.indexOf("function getCaption(");
+  const end = html.indexOf("\\nfunction palette", start);
+  assert.ok(start >= 0 && end > start, "getCaption function is present");
+  const narration = { value: "Court.\\nUne phrase beaucoup plus longue." };
+  const getCaption = new Function("$", "return (" + html.slice(start, end) + ")")(
+    id => id === "narration" ? narration : null
+  );
+  assert.equal(getCaption(0, 10), "Court.");
+  assert.equal(getCaption(1.19, 10), "Court.");
+  assert.equal(getCaption(1.2, 10), "Court.");
+  assert.equal(getCaption(2.2, 10), "Court.");
+  assert.equal(getCaption(2.6, 10), "Une phrase beaucoup plus longue.");
+  assert.equal(getCaption(10, 10), "Une phrase beaucoup plus longue.");
+  assert.equal(getCaption(0, 1), "Court.");
+  assert.equal(getCaption(0.5, 1), "Une phrase beaucoup plus longue.");
+});
