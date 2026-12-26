@@ -37,6 +37,10 @@ export function appendBlackboardEntry(state, input = {}) {
   if (!cycleId || !agentId || !content || !type) {
     throw new Error("Entrée de tableau noir incomplète.");
   }
+  // Keep the journal's monotonic version counter within JavaScript's safe integer range.
+  if (!Number.isSafeInteger(current.version) || current.version >= Number.MAX_SAFE_INTEGER) {
+    throw new Error("Version du tableau noir hors limite.");
+  }
   const version = current.version + 1;
   const previous = current.entries[current.entries.length - 1];
   const entry = {
