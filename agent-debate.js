@@ -64,7 +64,7 @@ export function buildDebateMessages({
         "2. Indique ce que tu maintiens, ce que tu corriges et ce que tu rejettes, avec raisons.\n" +
         "3. Signale les désaccords qui restent ouverts au lieu de fabriquer un consensus.\n" +
         "4. Donne ta contribution finale révisée et une expérience ou vérification concrète.\n" +
-        "5. Termine par « POINTS NON RESOLUS » et « CONTRIBUTION REVISEE ». N'invente aucune preuve."
+        "5. Termine par « POINTS NON RESOLUS » et « CONTRIBUTION REVISEE ». N'invente aucune preuve.\n6. Ajoute des lignes balisées si elles existent : « AFFIRMATION: », « HYPOTHÈSE À TESTER: », « ERREUR RÉFUTÉE: » et « DÉSACCORD OUVERT: ». Une réfutation doit citer son élément de preuve sur la même ligne ; elle reste non vérifiée."
     }
   ];
 }
