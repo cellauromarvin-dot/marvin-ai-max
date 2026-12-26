@@ -44,7 +44,7 @@ test("local council appends versioned blackboard entries and keeps disagreements
   assert.ok(council.includes('supersedes:initialBlackboardIds.get'));
   assert.ok(council.includes('data.agentBlackboard=blackboard'));
   assert.ok(council.includes('deriveBlackboardRegisters'));
-  assert.ok(council.includes('refutations alléguées non vérifiées'));
+  assert.ok(council.includes('réfutations alléguées non vérifiées'));
 });
 
 test("agent tab exposes the persisted blackboard and its separate registers", async () => {
