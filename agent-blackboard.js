@@ -61,7 +61,7 @@ function taggedLines(entry, tag) {
   const pattern = new RegExp("^\\s*(?:[-*•]\\s*)?" + escaped + "\\s*:\\s*(.+)$", "i");
   return String(entry.content || "").split(/\r?\n/).flatMap((line, index) => {
     const match = line.match(pattern);
-    return match ? [{ line: index + 1, text: boundedText(match[1], 1200), sourceIds: [...match[1].matchAll(/\\[(S[1-8])\\]/g)].map(item => item[1]) }] : [];
+    return match ? [{ line: index + 1, text: boundedText(match[1], 1200), sourceIds: [...match[1].matchAll(/\[(S[1-8])\]/g)].map(item => item[1]) }] : [];
   });
 }
 
