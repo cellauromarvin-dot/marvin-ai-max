@@ -31,3 +31,18 @@ test("revised contributions, not first drafts, feed the next shared-memory cycle
   assert.match(council, /const sharedSummary=finalBoard\.map/);
   assert.match(council, /slice\(0,1800\)/);
 });
+
+
+test("local council appends versioned blackboard entries and keeps disagreements unresolved", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function runLocalModelAgentCouncil(){");
+  const end = html.indexOf("\nfunction rememberAgentDebate", start);
+  const council = html.slice(start, end);
+  assert.ok(council.includes('import("./agent-blackboard.js")'));
+  assert.ok(council.includes('type:"initial"'));
+  assert.ok(council.includes('type:"revision"'));
+  assert.ok(council.includes('supersedes:initialBlackboardIds.get'));
+  assert.ok(council.includes('data.agentBlackboard=blackboard'));
+  assert.ok(council.includes('deriveBlackboardRegisters'));
+  assert.ok(council.includes('refutations alléguées non vérifiées'));
+});
