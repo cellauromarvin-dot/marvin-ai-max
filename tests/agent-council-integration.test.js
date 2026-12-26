@@ -1,0 +1,33 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import { readFile } from "node:fs/promises";
+
+test("local council wires six isolated roles into a two-round peer debate", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function runLocalModelAgentCouncil(){");
+  const end = html.indexOf("\nfunction rememberAgentDebate", start);
+  assert.ok(start >= 0 && end > start, "local model council is present");
+  const council = html.slice(start, end);
+  for (const id of ["explorateur", "architecte", "scientifique", "ingenieur", "contradicteur", "fiabilite"]) {
+    assert.ok(council.includes('id:"' + id + '"'), "missing agent " + id);
+  }
+  assert.match(council, /buildRoundRobinPlan\(roles\)/);
+  assert.match(council, /for\(const turn of debatePlan\)/);
+  assert.match(council, /peerBoard\.length!==5/);
+  assert.match(council, /buildDebateMessages/);
+  assert.match(council, /scientificReview:peerReview,reliabilityReview:safetyReview/);
+  assert.match(council, /status="révisé après débat"/);
+  assert.match(council, /data\.agentKnowledge\.slice\(-120\)/);
+  assert.match(council, /rounds:14,modelDriven:true/);
+});
+
+test("revised contributions, not first drafts, feed the next shared-memory cycle", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  const start = html.indexOf("async function runLocalModelAgentCouncil(){");
+  const end = html.indexOf("\nfunction rememberAgentDebate", start);
+  const council = html.slice(start, end);
+  assert.match(council, /const finalBoard=\[\.\.\.revisedBoard,\.\.\.reviewRecords\]/);
+  assert.match(council, /for\(const item of finalBoard\)/);
+  assert.match(council, /const sharedSummary=finalBoard\.map/);
+  assert.match(council, /slice\(0,1800\)/);
+});
