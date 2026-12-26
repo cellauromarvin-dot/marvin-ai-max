@@ -16,7 +16,11 @@ function cleanSourceRefs(value) {
 }
 
 export function createBlackboardState(value = {}) {
-  const entries = Array.isArray(value?.entries) ? value.entries.slice() : [];
+  // Persisted IndexedDB state can be malformed or partially migrated.
+  // Ignore non-object entries so register derivation never dereferences null/scalars.
+  const entries = Array.isArray(value?.entries)
+    ? value.entries.filter(entry => entry !== null && typeof entry === "object" && !Array.isArray(entry))
+    : [];
   const observedVersion = entries.reduce((max, entry) =>
     Math.max(max, Number.isSafeInteger(entry?.version) ? entry.version : 0), 0);
   const suppliedVersion = Number.isSafeInteger(value?.version) ? value.version : 0;
