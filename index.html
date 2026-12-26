@@ -524,11 +524,15 @@ async function runLocalModelAgentCouncil(){
  // Second round: each agent reads the five peers and both reviews, then revises its own position.
  const debateTools=await import("./agent-debate.js");
  const revisedBoard=[];
- for(const agent of roles){
+ const debatePlan=debateTools.buildRoundRobinPlan(roles);
+ for(const turn of debatePlan){
+  const agent=roles.find(item=>item.id===turn.agentId);
   const initial=board.find(item=>item.agentId===agent.id);
+  const peerBoard=board.filter(item=>turn.peerIds.includes(item.agentId));
+  if(peerBoard.length!==5)throw new Error("Le tour de débat de "+agent.name+" ne contient pas les cinq autres agents.");
   if(!initial)throw new Error("Contribution initiale introuvable pour "+agent.name+".");
   const debateMessages=debateTools.buildDebateMessages({
-   agent,common,initialContribution:initial,board,scientificReview:peerReview,reliabilityReview:safetyReview
+   agent,common,initialContribution:initial,board:peerBoard,scientificReview:peerReview,reliabilityReview:safetyReview
   });
   const debateOutput=await marvinLocalGenerator(debateMessages,{max_new_tokens:170,do_sample:false});
   const debateGenerated=debateOutput?.[0]?.generated_text;
@@ -564,9 +568,9 @@ async function runLocalModelAgentCouncil(){
   };
  }
  // Every agent can consult the revised contributions and review history in the next cycle.
- const existing=new Set(data.agentKnowledge.map(item=>String(item.agentId||"")+"|"+String(item.knowledge||"").slice(0,180)));
+ const existing=new Set(data.agentKnowledge.map(item=>String(item.agentId||"")+"|"+String(item.knowledge||"").slice(0,1800)));
  for(const item of finalBoard){
-  const key=item.agentId+"|"+item.knowledge.slice(0,180);
+  const key=item.agentId+"|"+item.knowledge.slice(0,1800);
   if(!existing.has(key)){data.agentKnowledge.push(item);existing.add(key);}
  }
  data.agentKnowledge=data.agentKnowledge.slice(-120);
@@ -579,7 +583,7 @@ async function runLocalModelAgentCouncil(){
   "\n\nMÉMOIRE COLLECTIVE : "+data.agentKnowledge.length+" contributions conservées sur cet appareil. Chaque agent reçoit les contributions antérieures des autres et sa propre mémoire lors du prochain cycle.\n"+
   "FIABILITÉ : les nouvelles contributions sont marquées « à vérifier » ; elles ne deviennent pas des faits validés automatiquement.\n"+
   "LIMITES : les six agents et les deux relecteurs utilisent le même modèle local chargé sur l'appareil. Les deux revues sont des passes supplémentaires du même modèle, pas des intelligences indépendantes. Les avis restent à vérifier par un humain. Aucun code n'a été modifié.";
- return {...base,report,roles:"6 agents spécialisés avec mémoires individuelles et mémoire collective locale",rounds:8,modelDriven:true};
+ return {...base,report,roles:"6 agents spécialisés avec mémoires individuelles et mémoire collective locale",rounds:14,modelDriven:true};
 }
 
 function rememberAgentDebate(debate,source){
