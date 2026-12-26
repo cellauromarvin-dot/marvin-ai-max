@@ -69,3 +69,17 @@ test("empty recording keeps the previous export accessible in the Studio", async
   assert.ok(finalizer.includes('$("download").href=lastVideoUrl'));
   assert.ok(finalizer.includes('$("result").hidden=false'));
 });
+
+
+test("manual stop waits for MediaRecorder onstop before allowing another generation", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const clickStart = html.indexOf('$("stop").addEventListener("click"');
+  const clickEnd = html.indexOf(';', clickStart);
+  assert.ok(clickStart >= 0 && clickEnd > clickStart, "manual stop handler is present");
+  const stopHandler = html.slice(clickStart, clickEnd + 1);
+  assert.doesNotMatch(stopHandler, /\$\("generate"\)\.disabled=false/);
+  const finalizerStart = html.indexOf("currentRecorder.onstop=");
+  const finalizerEnd = html.indexOf("\\ncurrentRecorder.start", finalizerStart);
+  assert.ok(finalizerStart >= 0 && finalizerEnd > finalizerStart, "recording finalizer is present");
+  assert.match(html.slice(finalizerStart, finalizerEnd), /\$\("generate"\)\.disabled=false/);
+});
