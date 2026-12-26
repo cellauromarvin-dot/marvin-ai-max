@@ -479,6 +479,7 @@ async function runLocalModelAgentCouncil(){
  }));
  const board=[];
  const transcript=[];
+ const knowledgeTools=await import("./agent-knowledge.js");
  const common="OBJECTIF : améliorer MARVIN AI MAX utilement, gratuitement et sans action risquée.\nPROPOSITION INITIALE : "+JSON.stringify(base.chosen)+"\nPROJETS ACTIFS : "+(projects||"aucun") +"\nSOURCES DOCUMENTAIRES : "+(knowledge||"aucune");
  for(const agent of roles){
   const personal=memoryTools.rankAgentMemories(data.agentKnowledge,missionQuery+" "+agent.task,{limit:4,agentId:agent.id}).map(item=>String(item.knowledge||"").slice(0,500));
@@ -562,7 +563,6 @@ async function runLocalModelAgentCouncil(){
    reviewNotes:{scientific:peerReview.slice(0,1200),reliability:safetyReview.slice(0,1200)}
   };
  }
- const knowledgeTools=await import("./agent-knowledge.js");
  // Every agent can consult the revised contributions and review history in the next cycle.
  const existing=new Set(data.agentKnowledge.map(item=>String(item.agentId||"")+"|"+String(item.knowledge||"").slice(0,180)));
  for(const item of finalBoard){
