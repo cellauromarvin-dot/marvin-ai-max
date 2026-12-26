@@ -62,10 +62,10 @@ test("empty recording output preserves the previous successful export", async ()
 test("empty recording keeps the previous export accessible in the Studio", async () => {
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   const start = html.indexOf("currentRecorder.onstop=");
-  const end = html.indexOf("\\ncurrentRecorder.start", start);
+  const end = html.indexOf("\ncurrentRecorder.start", start);
   assert.ok(start >= 0 && end > start, "recording finalizer is present");
   const finalizer = html.slice(start, end);
-  assert.match(finalizer, /if\\(lastVideoBlob&&lastVideoUrl\\)/);
-  assert.match(finalizer, /\\$\\("download"\\)\\.href=lastVideoUrl/);
-  assert.match(finalizer, /\\$\\("result"\\)\\.hidden=false/);
+  assert.ok(finalizer.includes("if(lastVideoBlob&&lastVideoUrl)"));
+  assert.ok(finalizer.includes('$("download").href=lastVideoUrl'));
+  assert.ok(finalizer.includes('$("result").hidden=false'));
 });
