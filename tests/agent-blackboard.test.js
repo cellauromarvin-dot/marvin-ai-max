@@ -1,0 +1,79 @@
+import test from "node:test";
+import assert from "node:assert/strict";
+import {
+  appendBlackboardEntry,
+  createBlackboardState,
+  deriveBlackboardRegisters
+} from "../agent-blackboard.js";
+
+test("blackboard appends immutable entries with monotonically increasing versions", () => {
+  const empty = createBlackboardState();
+  const first = appendBlackboardEntry(empty, {
+    cycleId: "cycle-1", type: "initial", agentId: "explorateur",
+    content: "AFFIRMATION: Le flux est local."
+  });
+  const second = appendBlackboardEntry(first, {
+    cycleId: "cycle-1", type: "revision", agentId: "explorateur",
+    content: "AFFIRMATION: Le flux reste local.", supersedes: "cycle-1:v1"
+  });
+  assert.equal(empty.entries.length, 0);
+  assert.equal(first.version, 1);
+  assert.equal(second.version, 2);
+  assert.equal(second.entries[1].previousEntryId, "cycle-1:v1");
+  assert.equal(second.entries[1].supersedes, "cycle-1:v1");
+  assert.equal(second.entries[0].content, "AFFIRMATION: Le flux est local.");
+});
+
+test("rejects incomplete entries and unknown event types", () => {
+  assert.throws(() => appendBlackboardEntry({}, { type: "initial", agentId: "a", content: "x" }));
+  assert.throws(() => appendBlackboardEntry({}, {
+    cycleId: "c", type: "auto-approve", agentId: "a", content: "x"
+  }));
+});
+
+test("keeps claims, hypotheses, refutation claims and disagreements separate", () => {
+  let state = createBlackboardState();
+  state = appendBlackboardEntry(state, {
+    cycleId: "cycle-2", type: "revision", agentId: "contradicteur",
+    content: [
+      "AFFIRMATION: Le test ne couvre pas le cas vide.",
+      "HYPOTHÈSE À TESTER: Le navigateur restaure la session après rechargement.",
+      "ERREUR RÉFUTÉE: Le cache ne contient jamais le module.",
+      "DÉSACCORD OUVERT: Le coût mémoire sur iPhone n'est pas mesuré."
+    ].join("\n")
+  });
+  const registers = deriveBlackboardRegisters(state);
+  assert.equal(registers.claims.length, 1);
+  assert.equal(registers.hypotheses[0].status, "proposed");
+  assert.equal(registers.refutationClaims[0].status, "claimed_not_verified");
+  assert.equal(registers.unresolvedDisagreements[0].status, "unresolved");
+  assert.ok([registers.claims[0], registers.hypotheses[0], registers.refutationClaims[0]].every(x => x.verificationStatus === "unverified"));
+});
+
+test("source provenance only retains supplied safe HTTP references", () => {
+  const state = appendBlackboardEntry({}, {
+    cycleId: "cycle-3", type: "initial", agentId: "scientifique",
+    content: "AFFIRMATION: Source déclarée.",
+    sourceRefs: [
+      { id: "S1", title: "Doc", url: "https://example.org/doc" },
+      { id: "S2", title: "Bad", url: "javascript:alert(1)" },
+      { id: "S9", title: "Unknown", url: "https://example.org/other" }
+    ]
+  });
+  assert.deepEqual(state.entries[0].sourceRefs, [
+    { id: "S1", title: "Doc", url: "https://example.org/doc" }
+  ]);
+  assert.equal(deriveBlackboardRegisters(state).claims[0].verificationStatus, "unverified");
+});
+
+test("restores a version counter even when the last retained entry is older", () => {
+  const restored = createBlackboardState({
+    version: 18,
+    entries: [{ id: "old:v7", version: 7 }]
+  });
+  const next = appendBlackboardEntry(restored, {
+    cycleId: "new", type: "initial", agentId: "architecte", content: "Test."
+  });
+  assert.equal(next.version, 19);
+  assert.equal(next.entries[1].id, "new:v19");
+});
