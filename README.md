@@ -78,3 +78,6 @@ Le mode local reste utilisable sans clé API. Le moteur distant nécessite un d�
 ### Tableau noir versionné des six agents
 
 Le conseil local conserve un journal append-only des contributions initiales, des deux revues et des révisions. Chaque événement reçoit une version monotone, un lien vers l'événement précédent, le cycle, le rôle, les sources déclarées et, pour une révision, l'identifiant de la contribution remplacée. Les registres dérivés séparent affirmations, hypothèses à tester, réfutations alléguées et désaccords ouverts. Aucune entrée issue du modèle n'est promue automatiquement au statut vérifié ; une réfutation reste explicitement non vérifiée jusqu'au contrôle d'une preuve par un humain. Le journal est stocké dans IndexedDB avec l'état local de l'application et n'est envoyé à aucun service.
+
+
+Les choix d'architecture multi-agents, les références open source et les limites du parallélisme local sont détaillés dans [docs/MULTI-AGENT-ARCHITECTURE.md](docs/MULTI-AGENT-ARCHITECTURE.md).
