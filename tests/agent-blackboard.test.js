@@ -92,3 +92,12 @@ test("provenance is attached to each assertion only when that line cites the sou
   const claims = deriveBlackboardRegisters(state).claims;
   assert.deepEqual(claims.map(claim => claim.sourceRefs.map(source => source.id)), [["S1"], ["S2"], []]);
 });
+
+test("refuses to append when the version counter would exceed the safe integer range", () => {
+  const restored = createBlackboardState({ version: Number.MAX_SAFE_INTEGER, entries: [] });
+  assert.throws(() => appendBlackboardEntry(restored, {
+    cycleId: "overflow", type: "initial", agentId: "gardien", content: "Ne pas perdre l'ordre."
+  }), /Version du tableau noir hors limite/);
+  assert.equal(restored.version, Number.MAX_SAFE_INTEGER);
+  assert.equal(restored.entries.length, 0);
+});
