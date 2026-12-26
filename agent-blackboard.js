@@ -59,7 +59,7 @@ export function appendBlackboardEntry(state, input = {}) {
 function taggedLines(entry, tag) {
   const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
   const pattern = new RegExp("^\\s*(?:[-*•]\\s*)?" + escaped + "\\s*:\\s*(.+)$", "i");
-  return String(entry.content || "").split(/\\r?\\n/).flatMap((line, index) => {
+  return String(entry.content || "").split(/\r?\n/).flatMap((line, index) => {
     const match = line.match(pattern);
     return match ? [{ line: index + 1, text: boundedText(match[1], 1200) }] : [];
   });
