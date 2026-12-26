@@ -111,11 +111,15 @@ async function autoFilm(){
   draw(0,15,idea,makeWords(idea),palette(idea));
  }catch(error){$("status").textContent="Préparation partielle : "+String(error.message||error).slice(0,120)}finally{btn.disabled=false}
 }
-function startMusic(){
+async function ensureAudioContextRunning(context){
+ if(context.state==="suspended")await context.resume();
+ return context.state==="running";
+}
+async function startMusic(){
  if(!$("music").checked)return [];
  try{
   const AC=window.AudioContext||window.webkitAudioContext;if(!AC)return [];
-  audioContext=new AC();if(audioContext.state==="suspended")audioContext.resume();
+  audioContext=new AC();if(!await ensureAudioContextRunning(audioContext)){stopMusic();return []}
   const destination=audioContext.createMediaStreamDestination(),master=audioContext.createGain();master.gain.value=.12;master.connect(destination);
   const filter=audioContext.createBiquadFilter();filter.type="lowpass";filter.frequency.value=900;filter.connect(master);
   const notes=[110,130.81,164.81,196],osc=[];
@@ -142,7 +146,7 @@ function makeWords(idea){
 }
 async function generate(){const idea=$("idea").value.trim();if(!idea){$("status").textContent="Décris d'abord ton idée.";return}if(!canvas.captureStream||!window.MediaRecorder){$("status").textContent="Ce navigateur ne permet pas l'enregistrement vidéo. Essaie Safari récent ou un navigateur compatible.";return}
 stop();stopMusic();stopping=false;$("result").hidden=true;$("generate").disabled=true;$("stop").disabled=false;$("progress").style.width="0%";chunks=[];const duration=Number($("duration").value);const ratio=$("ratio").value,quality=$("quality").value==="1080"?1080:720,shortSide=quality;canvas.width=ratio==="portrait"?shortSide:ratio==="square"?shortSide:Math.round(shortSide*16/9);canvas.height=ratio==="portrait"?Math.round(shortSide*16/9):shortSide;$("preview").style.aspectRatio=canvas.width+"/"+canvas.height;
-if(!$("narration").value.trim())makeStory();const colors=palette(idea),words=makeWords(idea),fps=24;stream=canvas.captureStream(fps);const audioTracks=startMusic();audioTracks.forEach(track=>stream.addTrack(track));const types=["video/mp4;codecs=h264","video/mp4","video/webm;codecs=vp9","video/webm"];const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";try{recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:quality===1080?8500000:4500000}:undefined)}catch(e){$("status").textContent="Enregistrement indisponible sur cet appareil.";stop();$("generate").disabled=false;return}
+if(!$("narration").value.trim())makeStory();const colors=palette(idea),words=makeWords(idea),fps=24;stream=canvas.captureStream(fps);const audioTracks=await startMusic();audioTracks.forEach(track=>stream.addTrack(track));const types=["video/mp4;codecs=h264","video/mp4","video/webm;codecs=vp9","video/webm"];const mime=types.find(t=>MediaRecorder.isTypeSupported(t))||"";try{recorder=new MediaRecorder(stream,mime?{mimeType:mime,videoBitsPerSecond:quality===1080?8500000:4500000}:undefined)}catch(e){$("status").textContent="Enregistrement indisponible sur cet appareil.";stop();$("generate").disabled=false;return}
 recorder.ondataavailable=e=>{if(e.data&&e.data.size)chunks.push(e.data)};recorder.onstop=()=>{stopMusic();const type=recorder.mimeType||"video/webm";lastVideoBlob=new Blob(chunks,{type});const isMp4=type.toLowerCase().includes("mp4");lastVideoName="marvin-motion-"+Date.now()+(isMp4?".mp4":".webm");if(lastVideoUrl)URL.revokeObjectURL(lastVideoUrl);lastVideoUrl=URL.createObjectURL(lastVideoBlob);$("download").href=lastVideoUrl;$("download").download=lastVideoName;$("result").hidden=false;$("saveHelp").hidden=false;$("status").textContent="Vidéo terminée · "+(lastVideoBlob.size/1024/1024).toFixed(1)+" Mo · "+type+ (isMp4?" · compatible Photos iPhone":" · format à enregistrer dans Fichiers sur iPhone");$("generate").disabled=false;$("stop").disabled=true};
 recorder.start(500);const start=performance.now();function frame(now){if(stopping)return;const elapsed=(now-start)/1000;const t=Math.min(duration,elapsed);draw(t,duration,idea,words,colors);$("progress").style.width=(t/duration*100).toFixed(1)+"%";$("status").textContent="Création en cours · "+Math.floor(t)+" / "+duration+" secondes";if(t>=duration){draw(duration,duration,idea,words,colors);recorder.stop();stream.getTracks().forEach(x=>x.stop());stream=null;return}raf=requestAnimationFrame(frame)}raf=requestAnimationFrame(frame)}
 $("saveToIphone").addEventListener("click",saveToIphone);$("generate").addEventListener("click",generate);$("stop").addEventListener("click",()=>{stop();$("status").textContent="Création arrêtée."; $("generate").disabled=false});$("again").addEventListener("click",generate);
