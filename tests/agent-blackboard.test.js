@@ -92,3 +92,19 @@ test("provenance is attached to each assertion only when that line cites the sou
   const claims = deriveBlackboardRegisters(state).claims;
   assert.deepEqual(claims.map(claim => claim.sourceRefs.map(source => source.id)), [["S1"], ["S2"], []]);
 });
+
+test("ignores malformed persisted entries without crashing register derivation", () => {
+  const restored = createBlackboardState({
+    version: 9,
+    entries: [
+      null,
+      "unexpected scalar",
+      17,
+      [],
+      { id: "valid:v8", version: 8, content: "AFFIRMATION: Conservée.", sourceRefs: [] }
+    ]
+  });
+  assert.equal(restored.version, 9);
+  assert.equal(restored.entries.length, 1);
+  assert.equal(deriveBlackboardRegisters(restored).claims[0].text, "Conservée.");
+});
