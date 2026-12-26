@@ -34,3 +34,52 @@ test("replaces the previous export object URL before creating another", async ()
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   assert.match(html, /if\(lastVideoUrl\)URL\.revokeObjectURL\(lastVideoUrl\);lastVideoUrl=URL\.createObjectURL\(lastVideoBlob\)/);
 });
+
+test("recording callbacks keep chunks isolated and ignore stale sessions", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  assert.match(html, /recordingSessionId=0/);
+  assert.match(html, /const sessionId=\+\+recordingSessionId,recordingChunks=\[\]/);
+  assert.match(html, /currentRecorder\.ondataavailable=e=>\{if\(e\.data&&e\.data\.size\)recordingChunks\.push\(e\.data\)\}/);
+  assert.match(html, /if\(sessionId!==recordingSessionId\)return/);
+  assert.match(html, /const type=currentRecorder\.mimeType\|\|"video\/webm";const completedBlob=new Blob\(recordingChunks,\{type\}\)/);
+});
+
+test("empty recording output preserves the previous successful export", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const start = html.indexOf("currentRecorder.onstop=");
+  const end = html.indexOf("\ncurrentRecorder.start", start);
+  assert.ok(start >= 0 && end > start, "recording finalizer is present");
+  const finalizer = html.slice(start, end);
+  const create = finalizer.indexOf("const completedBlob=new Blob(recordingChunks,{type})");
+  const guard = finalizer.indexOf("if(!completedBlob.size)");
+  const replace = finalizer.indexOf("lastVideoBlob=completedBlob");
+  assert.ok(create >= 0 && guard > create && replace > guard,
+    "the completed Blob must be checked before replacing the previous export");
+  assert.match(finalizer, /Le dernier export est conservé/);
+  assert.match(finalizer, /return\}/);
+});
+
+test("empty recording keeps the previous export accessible in the Studio", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const start = html.indexOf("currentRecorder.onstop=");
+  const end = html.indexOf("\ncurrentRecorder.start", start);
+  assert.ok(start >= 0 && end > start, "recording finalizer is present");
+  const finalizer = html.slice(start, end);
+  assert.ok(finalizer.includes("if(lastVideoBlob&&lastVideoUrl)"));
+  assert.ok(finalizer.includes('$("download").href=lastVideoUrl'));
+  assert.ok(finalizer.includes('$("result").hidden=false'));
+});
+
+
+test("manual stop waits for MediaRecorder onstop before allowing another generation", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  const clickStart = html.indexOf('$("stop").addEventListener("click"');
+  const clickEnd = html.indexOf(';', clickStart);
+  assert.ok(clickStart >= 0 && clickEnd > clickStart, "manual stop handler is present");
+  const stopHandler = html.slice(clickStart, clickEnd + 1);
+  assert.doesNotMatch(stopHandler, /\$\("generate"\)\.disabled=false/);
+  const finalizerStart = html.indexOf("currentRecorder.onstop=");
+  const finalizerEnd = html.indexOf("\ncurrentRecorder.start", finalizerStart);
+  assert.ok(finalizerStart >= 0 && finalizerEnd > finalizerStart, "recording finalizer is present");
+  assert.match(html.slice(finalizerStart, finalizerEnd), /\$\("generate"\)\.disabled=false/);
+});
