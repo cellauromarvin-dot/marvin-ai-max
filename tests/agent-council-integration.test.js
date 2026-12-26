@@ -46,3 +46,12 @@ test("local council appends versioned blackboard entries and keeps disagreements
   assert.ok(council.includes('deriveBlackboardRegisters'));
   assert.ok(council.includes('refutations alléguées non vérifiées'));
 });
+
+test("agent tab exposes the persisted blackboard and its separate registers", async () => {
+  const html = await readFile(new URL("../index.html", import.meta.url), "utf8");
+  assert.ok(html.includes('id="agentBlackboardList"'));
+  assert.ok(html.includes("async function renderAgentBlackboard()"));
+  assert.ok(html.includes("renderAgentBlackboard();"));
+  assert.ok(html.includes("Désaccords non résolus"));
+  assert.ok(html.includes("Réfutations alléguées"));
+});
