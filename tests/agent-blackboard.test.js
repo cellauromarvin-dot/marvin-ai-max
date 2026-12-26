@@ -77,3 +77,18 @@ test("restores a version counter even when the last retained entry is older", ()
   assert.equal(next.version, 19);
   assert.equal(next.entries[1].id, "new:v19");
 });
+
+test("provenance is attached to each assertion only when that line cites the source", () => {
+  const state = appendBlackboardEntry({}, {
+    cycleId: "cycle-4",
+    type: "initial",
+    agentId: "scientifique",
+    content: "AFFIRMATION: Le fait A [S1].\nAFFIRMATION: Le fait B [S2].\nAFFIRMATION: Le fait C sans citation.",
+    sourceRefs: [
+      { id: "S1", title: "Source A", url: "https://example.org/a" },
+      { id: "S2", title: "Source B", url: "https://example.org/b" }
+    ]
+  });
+  const claims = deriveBlackboardRegisters(state).claims;
+  assert.deepEqual(claims.map(claim => claim.sourceRefs.map(source => source.id)), [["S1"], ["S2"], []]);
+});
