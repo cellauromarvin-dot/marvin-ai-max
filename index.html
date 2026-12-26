@@ -608,7 +608,7 @@ async function runLocalModelAgentCouncil(){
   transcript.join("\n\n")+
   "\n\nTRANSMISSION DES CONNAISSANCES\n"+sharedSummary+
   "\n\nMÉMOIRE COLLECTIVE : "+data.agentKnowledge.length+" contributions conservées sur cet appareil. Chaque agent reçoit les contributions antérieures des autres et sa propre mémoire lors du prochain cycle.\n"+
-  "FIABILITÉ : les nouvelles contributions sont marquées « à vérifier » ; elles ne deviennent pas des faits validés automatiquement.\\n"+
+  "FIABILITÉ : les nouvelles contributions sont marquées « à vérifier » ; elles ne deviennent pas des faits validés automatiquement.\n"+
   "TABLEAU NOIR VERSIONNÉ : v"+blackboard.version+" · "+blackboard.entries.length+" événements append-only · "+blackboardRegisters.hypotheses.length+" hypothèses · "+blackboardRegisters.refutationClaims.length+" réfutations alléguées non vérifiées · "+blackboardRegisters.unresolvedDisagreements.length+" désaccords ouverts.\\n"+
   "LIMITES : les six agents et les deux relecteurs utilisent le même modèle local chargé sur l'appareil. Les deux revues sont des passes supplémentaires du même modèle, pas des intelligences indépendantes. Les avis restent à vérifier par un humain. Aucun code n'a été modifié.";
  return {...base,report,roles:"6 agents spécialisés avec mémoires individuelles, mémoire collective et tableau noir versionné",rounds:14,modelDriven:true,blackboardVersion:blackboard.version,blackboardEntries:blackboard.entries.length};
