@@ -1,0 +1,101 @@
+const MAX_CONTENT = 6000;
+const MAX_SOURCE_REFS = 8;
+
+function boundedText(value, max) {
+  return String(value ?? "").trim().slice(0, max);
+}
+
+function cleanSourceRefs(value) {
+  if (!Array.isArray(value)) return [];
+  return value.slice(0, MAX_SOURCE_REFS).flatMap(source => {
+    const id = boundedText(source?.id, 12);
+    const url = boundedText(source?.url, 1000);
+    if (!/^S[1-8]$/.test(id) || !/^https?:\/\//i.test(url)) return [];
+    return [{ id, title: boundedText(source?.title || "Source sans titre", 180), url }];
+  });
+}
+
+export function createBlackboardState(value = {}) {
+  const entries = Array.isArray(value?.entries) ? value.entries.slice() : [];
+  const observedVersion = entries.reduce((max, entry) =>
+    Math.max(max, Number.isSafeInteger(entry?.version) ? entry.version : 0), 0);
+  const suppliedVersion = Number.isSafeInteger(value?.version) ? value.version : 0;
+  return { version: Math.max(observedVersion, suppliedVersion), entries };
+}
+
+/**
+ * Append-only event journal. Every entry receives a monotonically increasing version.
+ * The returned state is new; the input state and its entries are never mutated.
+ */
+export function appendBlackboardEntry(state, input = {}) {
+  const current = createBlackboardState(state);
+  const cycleId = boundedText(input.cycleId, 100);
+  const agentId = boundedText(input.agentId, 80);
+  const content = boundedText(input.content, MAX_CONTENT);
+  const type = ["initial", "scientific_review", "reliability_review", "revision"].includes(input.type)
+    ? input.type : "";
+  if (!cycleId || !agentId || !content || !type) {
+    throw new Error("Entrée de tableau noir incomplète.");
+  }
+  const version = current.version + 1;
+  const previous = current.entries[current.entries.length - 1];
+  const entry = {
+    id: cycleId + ":v" + version,
+    version,
+    previousEntryId: previous?.id || null,
+    cycleId,
+    type,
+    agentId,
+    agentName: boundedText(input.agentName || agentId, 100),
+    content,
+    sourceRefs: cleanSourceRefs(input.sourceRefs),
+    verificationStatus: "unverified",
+    supersedes: boundedText(input.supersedes, 120) || null,
+    createdAt: boundedText(input.createdAt || new Date().toISOString(), 40)
+  };
+  return { version, entries: [...current.entries, entry] };
+}
+
+function taggedLines(entry, tag) {
+  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const pattern = new RegExp("^\\s*(?:[-*•]\\s*)?" + escaped + "\\s*:\\s*(.+)$", "i");
+  return String(entry.content || "").split(/\\r?\\n/).flatMap((line, index) => {
+    const match = line.match(pattern);
+    return match ? [{ line: index + 1, text: boundedText(match[1], 1200) }] : [];
+  });
+}
+
+/**
+ * Derive review registers without upgrading model claims to verified facts.
+ * "ERREUR RÉFUTÉE" remains a claim until a human validates its evidence.
+ */
+export function deriveBlackboardRegisters(state) {
+  const entries = createBlackboardState(state).entries;
+  const claims = [];
+  const hypotheses = [];
+  const refutationClaims = [];
+  const unresolvedDisagreements = [];
+  for (const entry of entries) {
+    const base = {
+      entryId: entry.id,
+      version: entry.version,
+      cycleId: entry.cycleId,
+      agentId: entry.agentId,
+      sourceRefs: cleanSourceRefs(entry.sourceRefs),
+      verificationStatus: "unverified"
+    };
+    for (const item of taggedLines(entry, "AFFIRMATION")) {
+      claims.push({ ...base, line: item.line, text: item.text });
+    }
+    for (const item of taggedLines(entry, "HYPOTHÈSE À TESTER")) {
+      hypotheses.push({ ...base, line: item.line, text: item.text, status: "proposed" });
+    }
+    for (const item of taggedLines(entry, "ERREUR RÉFUTÉE")) {
+      refutationClaims.push({ ...base, line: item.line, text: item.text, status: "claimed_not_verified" });
+    }
+    for (const item of taggedLines(entry, "DÉSACCORD OUVERT")) {
+      unresolvedDisagreements.push({ ...base, line: item.line, text: item.text, status: "unresolved" });
+    }
+  }
+  return { claims, hypotheses, refutationClaims, unresolvedDisagreements };
+}
