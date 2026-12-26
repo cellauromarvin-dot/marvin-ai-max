@@ -32,7 +32,7 @@ test("rejects incomplete or duplicate agent rosters", () => {
   assert.throws(() => buildRoundRobinPlan(roles.map(role => ({ ...role, id: "same" }))), /uniques/);
 });
 
-test("second-round prompt includes all five peers and both independent review passes", () => {
+test("second-round prompt includes all five peers and both review passes", () => {
   const messages = buildDebateMessages({
     agent: roles[0],
     common: "Objectif collectif",
