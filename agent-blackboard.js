@@ -61,7 +61,7 @@ function taggedLines(entry, tag) {
   const pattern = new RegExp("^\\s*(?:[-*•]\\s*)?" + escaped + "\\s*:\\s*(.+)$", "i");
   return String(entry.content || "").split(/\r?\n/).flatMap((line, index) => {
     const match = line.match(pattern);
-    return match ? [{ line: index + 1, text: boundedText(match[1], 1200) }] : [];
+    return match ? [{ line: index + 1, text: boundedText(match[1], 1200), sourceIds: [...match[1].matchAll(/\\[(S[1-8])\\]/g)].map(item => item[1]) }] : [];
   });
 }
 
@@ -84,17 +84,21 @@ export function deriveBlackboardRegisters(state) {
       sourceRefs: cleanSourceRefs(entry.sourceRefs),
       verificationStatus: "unverified"
     };
+    const citedSources = item => {
+      const ids = new Set(item.sourceIds);
+      return base.sourceRefs.filter(source => ids.has(source.id));
+    };
     for (const item of taggedLines(entry, "AFFIRMATION")) {
-      claims.push({ ...base, line: item.line, text: item.text });
+      claims.push({ ...base, sourceRefs: citedSources(item), line: item.line, text: item.text });
     }
     for (const item of taggedLines(entry, "HYPOTHÈSE À TESTER")) {
-      hypotheses.push({ ...base, line: item.line, text: item.text, status: "proposed" });
+      hypotheses.push({ ...base, sourceRefs: citedSources(item), line: item.line, text: item.text, status: "proposed" });
     }
     for (const item of taggedLines(entry, "ERREUR RÉFUTÉE")) {
-      refutationClaims.push({ ...base, line: item.line, text: item.text, status: "claimed_not_verified" });
+      refutationClaims.push({ ...base, sourceRefs: citedSources(item), line: item.line, text: item.text, status: "claimed_not_verified" });
     }
     for (const item of taggedLines(entry, "DÉSACCORD OUVERT")) {
-      unresolvedDisagreements.push({ ...base, line: item.line, text: item.text, status: "unresolved" });
+      unresolvedDisagreements.push({ ...base, sourceRefs: citedSources(item), line: item.line, text: item.text, status: "unresolved" });
     }
   }
   return { claims, hypotheses, refutationClaims, unresolvedDisagreements };
