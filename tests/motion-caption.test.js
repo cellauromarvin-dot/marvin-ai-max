@@ -79,7 +79,7 @@ test("manual stop waits for MediaRecorder onstop before allowing another generat
   const stopHandler = html.slice(clickStart, clickEnd + 1);
   assert.doesNotMatch(stopHandler, /\$\("generate"\)\.disabled=false/);
   const finalizerStart = html.indexOf("currentRecorder.onstop=");
-  const finalizerEnd = html.indexOf("\\ncurrentRecorder.start", finalizerStart);
+  const finalizerEnd = html.indexOf("\ncurrentRecorder.start", finalizerStart);
   assert.ok(finalizerStart >= 0 && finalizerEnd > finalizerStart, "recording finalizer is present");
   assert.match(html.slice(finalizerStart, finalizerEnd), /\$\("generate"\)\.disabled=false/);
 });
