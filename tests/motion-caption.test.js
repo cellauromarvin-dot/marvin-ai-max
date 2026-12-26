@@ -34,3 +34,12 @@ test("replaces the previous export object URL before creating another", async ()
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   assert.match(html, /if\(lastVideoUrl\)URL\.revokeObjectURL\(lastVideoUrl\);lastVideoUrl=URL\.createObjectURL\(lastVideoBlob\)/);
 });
+
+test("recording callbacks keep chunks isolated and ignore stale sessions", async () => {
+  const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
+  assert.match(html, /recordingSessionId=0/);
+  assert.match(html, /const sessionId=\+\+recordingSessionId,recordingChunks=\[\]/);
+  assert.match(html, /currentRecorder\.ondataavailable=e=>\{if\(e\.data&&e\.data\.size\)recordingChunks\.push\(e\.data\)\}/);
+  assert.match(html, /if\(sessionId!==recordingSessionId\)return/);
+  assert.match(html, /const type=currentRecorder\.mimeType\|\|"video\/webm";lastVideoBlob=new Blob\(recordingChunks,\{type\}\)/);
+});
