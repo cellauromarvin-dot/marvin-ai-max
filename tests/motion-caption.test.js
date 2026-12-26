@@ -41,13 +41,13 @@ test("recording callbacks keep chunks isolated and ignore stale sessions", async
   assert.match(html, /const sessionId=\+\+recordingSessionId,recordingChunks=\[\]/);
   assert.match(html, /currentRecorder\.ondataavailable=e=>\{if\(e\.data&&e\.data\.size\)recordingChunks\.push\(e\.data\)\}/);
   assert.match(html, /if\(sessionId!==recordingSessionId\)return/);
-  assert.match(html, /const type=currentRecorder\.mimeType\|\|"video\/webm";lastVideoBlob=new Blob\(recordingChunks,\{type\}\)/);
+  assert.match(html, /const type=currentRecorder\.mimeType\|\|"video\/webm";const completedBlob=new Blob\(recordingChunks,\{type\}\)/);
 });
 
 test("empty recording output preserves the previous successful export", async () => {
   const html = await readFile(new URL("../motion-engine.html", import.meta.url), "utf8");
   const start = html.indexOf("currentRecorder.onstop=");
-  const end = html.indexOf("\\ncurrentRecorder.start", start);
+  const end = html.indexOf("\ncurrentRecorder.start", start);
   assert.ok(start >= 0 && end > start, "recording finalizer is present");
   const finalizer = html.slice(start, end);
   const create = finalizer.indexOf("const completedBlob=new Blob(recordingChunks,{type})");
