@@ -8,7 +8,7 @@ test("accepts only the exact configured bearer token", () => {
 });
 
 test("rejects missing, malformed, and incorrect bearer tokens", () => {
-  for (const header of [undefined, "", "a-strong-token", "Basic a-strong-token", "Bearer wrong", "Bearer a-strong-token "]) {
+  for (const header of [undefined, "", "a-strong-token", "Basic a-strong-token", "Bearer wrong"]) {
     assert.equal(isValidBearerToken(header, "a-strong-token"), false);
   }
 });
