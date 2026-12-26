@@ -559,6 +559,33 @@ async function runLocalModelAgentCouncil(){
   {...knowledgeTools.createAgentKnowledgeRecord({agentId:"fiabilite",agentName:"Gardien de la fiabilité — arbitrage",knowledge:safetyReview}),status:"revue proposée"}
  ];
  const finalBoard=[...revisedBoard,...reviewRecords];
+ // Persist every proposal and review as an append-only, versioned blackboard event.
+ const blackboardTools=await import("./agent-blackboard.js");
+ const blackboardCycleId="cycle-"+crypto.randomUUID();
+ let blackboard=blackboardTools.createBlackboardState(data.agentBlackboard);
+ const initialBlackboardIds=new Map();
+ for(const item of board){
+  blackboard=blackboardTools.appendBlackboardEntry(blackboard,{
+   cycleId:blackboardCycleId,type:"initial",agentId:item.agentId,agentName:item.agentName,
+   content:item.knowledge,sourceRefs:item.verification?.sourceRefs||[]
+  });
+  initialBlackboardIds.set(item.agentId,blackboard.entries[blackboard.entries.length-1].id);
+ }
+ for(const item of reviewRecords){
+  blackboard=blackboardTools.appendBlackboardEntry(blackboard,{
+   cycleId:blackboardCycleId,type:item.agentId==="scientifique"?"scientific_review":"reliability_review",
+   agentId:item.agentId,agentName:item.agentName,content:item.knowledge
+  });
+ }
+ for(const item of revisedBoard){
+  blackboard=blackboardTools.appendBlackboardEntry(blackboard,{
+   cycleId:blackboardCycleId,type:"revision",agentId:item.agentId,agentName:item.agentName,
+   content:item.knowledge,sourceRefs:item.verification?.sourceRefs||[],
+   supersedes:initialBlackboardIds.get(item.agentId)
+  });
+ }
+ data.agentBlackboard=blackboard;
+ const blackboardRegisters=blackboardTools.deriveBlackboardRegisters(blackboard);
  for(const item of finalBoard){
   if(item.verification)item.verification={
    ...item.verification,
@@ -581,9 +608,10 @@ async function runLocalModelAgentCouncil(){
   transcript.join("\n\n")+
   "\n\nTRANSMISSION DES CONNAISSANCES\n"+sharedSummary+
   "\n\nMÉMOIRE COLLECTIVE : "+data.agentKnowledge.length+" contributions conservées sur cet appareil. Chaque agent reçoit les contributions antérieures des autres et sa propre mémoire lors du prochain cycle.\n"+
-  "FIABILITÉ : les nouvelles contributions sont marquées « à vérifier » ; elles ne deviennent pas des faits validés automatiquement.\n"+
+  "FIABILITÉ : les nouvelles contributions sont marquées « à vérifier » ; elles ne deviennent pas des faits validés automatiquement.\\n"+
+  "TABLEAU NOIR VERSIONNÉ : v"+blackboard.version+" · "+blackboard.entries.length+" événements append-only · "+blackboardRegisters.hypotheses.length+" hypothèses · "+blackboardRegisters.refutationClaims.length+" réfutations alléguées non vérifiées · "+blackboardRegisters.unresolvedDisagreements.length+" désaccords ouverts.\\n"+
   "LIMITES : les six agents et les deux relecteurs utilisent le même modèle local chargé sur l'appareil. Les deux revues sont des passes supplémentaires du même modèle, pas des intelligences indépendantes. Les avis restent à vérifier par un humain. Aucun code n'a été modifié.";
- return {...base,report,roles:"6 agents spécialisés avec mémoires individuelles et mémoire collective locale",rounds:14,modelDriven:true};
+ return {...base,report,roles:"6 agents spécialisés avec mémoires individuelles, mémoire collective et tableau noir versionné",rounds:14,modelDriven:true,blackboardVersion:blackboard.version,blackboardEntries:blackboard.entries.length};
 }
 
 function rememberAgentDebate(debate,source){
