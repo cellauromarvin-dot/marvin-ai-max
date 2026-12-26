@@ -30,10 +30,18 @@ function speakStory(){
 function getCaption(t,duration){
  const lines=$("narration").value.split("\n").map(x=>x.trim()).filter(Boolean);
  if(!lines.length)return "";
- const weights=lines.map(line=>Math.max(1,[...line].length)),total=weights.reduce((sum,n)=>sum+n,0);
- const progress=Math.max(0,Math.min(1,Number(t)/Math.max(.001,Number(duration)||0)));
- let position=progress*total;
- for(let i=0;i<lines.length;i++){if(position<weights[i]||i===lines.length-1)return lines[i];position-=weights[i]}
+ const totalDuration=Math.max(0,Number(duration)||0);
+ if(totalDuration===0)return lines[lines.length-1];
+ const weights=lines.map(line=>Math.max(1,[...line].length));
+ const totalWeight=weights.reduce((sum,n)=>sum+n,0);
+ const minimumShare=Math.min(1.2,totalDuration/lines.length);
+ const remaining=Math.max(0,totalDuration-minimumShare*lines.length);
+ let position=Math.max(0,Math.min(totalDuration,Number(t)||0));
+ for(let i=0;i<lines.length;i++){
+  const share=minimumShare+remaining*weights[i]/totalWeight;
+  if(position<share||i===lines.length-1)return lines[i];
+  position-=share;
+ }
  return lines[lines.length-1];
 }
 function palette(text){let n=0;for(const c of text)n=(n*31+c.charCodeAt(0))>>>0;return palettes[n%palettes.length]}
