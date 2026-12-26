@@ -1,3 +1,5 @@
+import { timingSafeEqual } from "node:crypto";
+
 export function isValidBearerToken(authorization, expectedToken) {
   if (typeof authorization !== "string" || typeof expectedToken !== "string" || !expectedToken) return false;
   const match = /^Bearer\s+(.+)$/i.exec(authorization.trim());
@@ -6,8 +8,6 @@ export function isValidBearerToken(authorization, expectedToken) {
   const expected = Buffer.from(expectedToken, "utf8");
   return supplied.length === expected.length && timingSafeEqual(supplied, expected);
 }
-
-import { timingSafeEqual } from "node:crypto";
 
 export function requireApiAccess(req, res) {
   const expectedToken = process.env.MARVIN_API_ACCESS_TOKEN;
