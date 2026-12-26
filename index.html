@@ -498,7 +498,6 @@ async function runLocalModelAgentCouncil(){
   const answer=Array.isArray(generated)?generated[generated.length-1]?.content:generated;
   const clean=String(answer||"").trim();
   if(!clean)throw new Error("L’agent "+agent.name+" n’a pas produit de réponse.");
-  const knowledgeTools=await import("./agent-knowledge.js");
   const item=knowledgeTools.createAgentKnowledgeRecord({
    agentId:agent.id,agentName:agent.name,knowledge:clean,date:new Date().toISOString(),availableSources
   });
