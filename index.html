@@ -434,27 +434,80 @@ function localAgentDialogue(){
 
 async function runLocalModelAgentCouncil(){
  if(!marvinLocalGenerator)throw new Error("Charge d’abord le cerveau IA local dans l’onglet Discussion : les agents utiliseront ensuite ce modèle sur ton iPhone.");
- const base=localAgentDialogue(),knowledge=(data.knowledge||[]).slice(0,8).map(x=>String(x.title||"Source")+": "+String(x.text||"").slice(0,450)+" ["+String(x.url||"sans URL")+"]").join("\n");
+ const base=localAgentDialogue();
+ const knowledge=(data.knowledge||[]).slice(0,8).map(x=>String(x.title||"Source")+": "+String(x.text||"").slice(0,450)+" ["+String(x.url||"sans URL")+"]").join("\n");
  const projects=(data.projects||[]).filter(x=>x.status!=="Terminé").slice(0,5).map(x=>String(x.title||"Projet")+": "+String(x.body||"").slice(0,300)).join("\n");
- const context="Objectif : améliorer MARVIN AI MAX utilement et sans action risquée.\nProposition initiale issue de l'audit local : "+JSON.stringify(base.chosen)+"\nProjets actifs : "+(projects||"aucun") +"\nConnaissances disponibles : "+(knowledge||"aucune");
- const stages=[
-  {name:"Agent chercheur",task:"Analyse les éléments disponibles. Sépare faits, hypothèses et informations manquantes. Propose une piste précise."},
-  {name:"Agent critique",task:"Critique la piste précédente. Cherche les erreurs, les angles morts, les preuves manquantes et les risques. Ne valide pas par politesse."},
-  {name:"Agent ingénieur",task:"À partir de la critique, propose une méthode concrète, limitée et testable. Donne des étapes et un critère de réussite."},
-  {name:"Agent arbitre",task:"Tranche à partir de tout l'échange. Donne la meilleure décision, ses raisons, ses limites et le prochain test. N'invente aucun résultat."}
+ if(!Array.isArray(data.agentKnowledge))data.agentKnowledge=[];
+ const hierarchy=await import("./agent-hierarchy.js");
+ const delegation=hierarchy.buildDelegationPlan(String(base.chosen?.title||"")+" "+String(base.chosen?.problem||"")+" "+String(base.chosen?.action||""));
+ const roles=[
+  {id:"explorateur",name:"Explorateur",domain:"exploration et pistes nouvelles",task:"Trouve une piste originale et utile, formule des hypothèses et propose deux expériences réfutables."},
+  {id:"architecte",name:"Architecte",domain:"architecture et organisation",task:"Conçois une architecture modulaire qui permet aux agents de partager leurs connaissances sans perdre la traçabilité."},
+  {id:"scientifique",name:"Scientifique",domain:"preuves et méthode",task:"Distingue faits, hypothèses et inconnues. Propose comment vérifier les découvertes des autres agents."},
+  {id:"ingenieur",name:"Ingénieur",domain:"mise en œuvre et tests",task:"Transforme les meilleures découvertes en une amélioration concrète, limitée et testable."},
+  {id:"contradicteur",name:"Contradicteur",domain:"contre-arguments et détection d'erreurs",task:"Cherche activement les erreurs, contradictions, biais et hypothèses non démontrées dans le tableau partagé."},
+  {id:"fiabilite",name:"Gardien de la fiabilité",domain:"sécurité, coûts et qualité",task:"Vérifie les risques de sécurité, confidentialité, coûts, dérives et fiabilité. Propose des garde-fous mesurables."}
  ];
- const transcript=[];let previous=context;
- for(const stage of stages){
-  const messages=[{role:"system",content:"Tu es "+stage.name+" dans un conseil multi-agents. Tu raisonnes en français. Tu dois être précis, contradictoire si nécessaire, distinguer les faits des suppositions et ne jamais prétendre avoir exécuté du code ou vérifié une source sans preuve. Aucune action externe, dépense, suppression ou modification du dépôt."},{role:"user",content:previous+"\n\nTa mission : "+stage.task}];
-  const output=await marvinLocalGenerator(messages,{max_new_tokens:180,do_sample:false});
-  const generated=output?.[0]?.generated_text,answer=Array.isArray(generated)?generated[generated.length-1]?.content:generated;
-  const clean=String(answer||"").trim();if(!clean)throw new Error(stage.name+" n'a pas produit de réponse.");
-  transcript.push(stage.name+"\n"+clean);previous=context+"\n\nÉchanges précédents :\n"+transcript.join("\n\n");
+ const priorShared=data.agentKnowledge.slice(-18).map(item=>({
+  agent:item.agentName,knowledge:String(item.knowledge||"").slice(0,700),
+  confidence:item.confidence||"à vérifier",date:item.date||""
+ }));
+ const board=[];
+ const transcript=[];
+ const common="OBJECTIF : améliorer MARVIN AI MAX utilement, gratuitement et sans action risquée.\nPROPOSITION INITIALE : "+JSON.stringify(base.chosen)+"\nPROJETS ACTIFS : "+(projects||"aucun") +"\nSOURCES DOCUMENTAIRES : "+(knowledge||"aucune");
+ for(const agent of roles){
+  const personal=data.agentKnowledge.filter(item=>item.agentId===agent.id).slice(-4).map(item=>String(item.knowledge||"").slice(0,500));
+  const sharedText=priorShared.map(item=>"["+item.agent+" · "+item.confidence+"] "+item.knowledge).join("\n");
+  const currentText=board.map(item=>"["+item.agentName+"] "+item.knowledge).join("\n");
+  const expertGroup=delegation.groups.find(group=>group.superAgentId===agent.id);
+  const expertBrief=(expertGroup?.experts||[]).map(expert=>"- "+expert.specialty+" | angle : "+expert.lens+" | méthode : "+expert.method).join("\n");
+  const messages=[
+   {role:"system",content:"Tu es l'agent "+agent.name+" de MARVIN AI MAX. Ton domaine permanent est : "+agent.domain+". Tu as ta propre mémoire de travail, mais tu collabores avec les cinq autres agents. Tu dois examiner les découvertes partagées, les enrichir ou les contredire. Distingue faits, hypothèses et propositions. Ne prétends jamais avoir exécuté un test, consulté Internet ou modifié le code. Aucune dépense ni action externe. Réponds en français de façon structurée."},
+   {role:"user",content:common+"\n\nTA MÉMOIRE PERSONNELLE (tes anciennes contributions) :\n"+(personal.join("\n")||"Première mission : construis ta spécialité.")+"\n\nMÉMOIRE COLLECTIVE (contributions des autres agents, non encore vérifiées) :\n"+(sharedText||"Aucune connaissance partagée pour le moment.")+"\n\nTABLEAU DU CYCLE EN COURS :\n"+(currentText||"Tu es le premier agent à contribuer.")+"\n\nPROFILS EXPERTS DÉLÉGUÉS (angles d’analyse, sans appels IA séparés) :\n"+(expertBrief||"Aucun profil ciblé.")+"\n\nTA MISSION : "+agent.task+"\n\nTermine par une section « CONNAISSANCE À PARTAGER » contenant une découverte concise, son niveau de confiance (faible/moyen/élevé) et un moyen concret de la vérifier."}
+  ];
+  const output=await marvinLocalGenerator(messages,{max_new_tokens:230,do_sample:false});
+  const generated=output?.[0]?.generated_text;
+  const answer=Array.isArray(generated)?generated[generated.length-1]?.content:generated;
+  const clean=String(answer||"").trim();
+  if(!clean)throw new Error("L’agent "+agent.name+" n’a pas produit de réponse.");
+  const item={agentId:agent.id,agentName:agent.name,knowledge:clean.slice(0,1800),confidence:"à vérifier",date:new Date().toISOString(),status:"proposé"};
+  board.push(item);
+  transcript.push("AGENT "+agent.name.toUpperCase()+" — "+agent.domain+"\n"+clean);
  }
- const report="CONSEIL MULTI-AGENTS AVEC MODÈLE IA LOCAL — "+new Date().toLocaleString("fr-FR")+"\n\n"+transcript.join("\n\n")+
-  "\n\nPROPOSITION STRUCTURÉE À EXAMINER\n"+base.chosen.title+"\n"+base.chosen.action+"\nTest : "+base.chosen.test+
-  "\n\nAPPRENTISSAGE : le conseil a utilisé le modèle génératif local chargé sur cet appareil, puis conservé la proposition structurée de l'audit. Les agents partagent le même petit modèle et le même contexte ; ils ne sont pas des IA indépendantes. Aucun code n'a été modifié.";
- return {...base,report,roles:"4 agents pilotés par le modèle IA local · 4 étapes séquentielles",rounds:4,modelDriven:true};
+ // Two review passes challenge the six contributions before shared-memory storage.
+ const reviewTools=await import("./agent-review.js");
+ const peerMessages=reviewTools.buildReviewMessages({phase:"scientifique",board});
+ const peerOutput=await marvinLocalGenerator(peerMessages,{max_new_tokens:260,do_sample:false});
+ const peerGenerated=peerOutput?.[0]?.generated_text;
+ const peerAnswer=Array.isArray(peerGenerated)?peerGenerated[peerGenerated.length-1]?.content:peerGenerated;
+ const peerReview=String(peerAnswer||"").trim();
+ if(!peerReview)throw new Error("La revue scientifique n'a pas produit de réponse.");
+ transcript.push("REVUE SCIENTIFIQUE CROISÉE — "+peerReview);
+ const safetyMessages=reviewTools.buildReviewMessages({phase:"fiabilite",board,peerReview});
+ const safetyOutput=await marvinLocalGenerator(safetyMessages,{max_new_tokens:260,do_sample:false});
+ const safetyGenerated=safetyOutput?.[0]?.generated_text;
+ const safetyAnswer=Array.isArray(safetyGenerated)?safetyGenerated[safetyGenerated.length-1]?.content:safetyGenerated;
+ const safetyReview=String(safetyAnswer||"").trim();
+ if(!safetyReview)throw new Error("La revue de fiabilité n'a pas produit de réponse.");
+ transcript.push("ARBITRAGE DE FIABILITÉ — "+safetyReview);
+ board.push(reviewTools.buildReviewRecord("scientifique",peerReview),reviewTools.buildReviewRecord("fiabilite",safetyReview));
+ // Every agent can consult these contributions in the next cycle. They remain unverified until reviewed.
+ const existing=new Set(data.agentKnowledge.map(item=>String(item.agentId||"")+"|"+String(item.knowledge||"").slice(0,180)));
+ for(const item of board){
+  const key=item.agentId+"|"+item.knowledge.slice(0,180);
+  if(!existing.has(key)){data.agentKnowledge.push(item);existing.add(key);}
+ }
+ data.agentKnowledge=data.agentKnowledge.slice(-120);
+ const sharedSummary=board.map(item=>"• "+item.agentName+" : "+item.knowledge.slice(0,420)).join("\n");
+ const report="SOCIÉTÉ LOCALE MARVIN AI MAX — "+new Date().toLocaleString("fr-FR")+"\n\n"+
+  "HIÉRARCHIE : 1 000 profils experts virtuels répartis entre six super-agents ; "+delegation.totalSelected+" profils sélectionnés pour ce cycle. Ce ne sont pas 1 000 appels IA.\n"+
+  "SIX AGENTS SPÉCIALISÉS + DEUX REVUES CROISÉES\n"+
+  transcript.join("\n\n")+
+  "\n\nTRANSMISSION DES CONNAISSANCES\n"+sharedSummary+
+  "\n\nMÉMOIRE COLLECTIVE : "+data.agentKnowledge.length+" contributions conservées sur cet appareil. Chaque agent reçoit les contributions antérieures des autres et sa propre mémoire lors du prochain cycle.\n"+
+  "FIABILITÉ : les nouvelles contributions sont marquées « à vérifier » ; elles ne deviennent pas des faits validés automatiquement.\n"+
+  "LIMITES : les six agents et les deux relecteurs utilisent le même modèle local chargé sur l'appareil. Les deux revues sont des passes supplémentaires du même modèle, pas des intelligences indépendantes. Les avis restent à vérifier par un humain. Aucun code n'a été modifié.";
+ return {...base,report,roles:"6 agents spécialisés avec mémoires individuelles et mémoire collective locale",rounds:8,modelDriven:true};
 }
 
 function rememberAgentDebate(debate,source){
