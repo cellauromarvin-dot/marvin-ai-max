@@ -45,17 +45,19 @@ const leakedCodePattern=/(?:async function buildVideoProject|function buildLocal
 const beforeMessageCount=data.messages.length;
 data.messages=data.messages.filter(message=>!leakedCodePattern.test(String(message?.text||"")));
 if(data.messages.length!==beforeMessageCount)await save();const obsoleteReply="Je n'ai pas trouvé cette information dans tes données locales. Je peux t'aider à structurer une recherche ou enregistrer une information. Pour répondre librement à des questions générales avec une qualité proche de ChatGPT, MARVIN devra utiliser un véritable modèle de langage local ou distant.";let repaired=0;for(let i=1;i<data.messages.length;i++){let prev=data.messages[i-1],msg=data.messages[i];if(prev?.role==="user"&&msg?.role==="bot"){if(msg.text===obsoleteReply&&/^(bonjour|salut|coucou|hello|bonsoir|hey)\b/i.test(norm(prev.text))){msg.text=localAnswer(prev.text,retrieve(prev.text));repaired++}else if(String(msg.text||"").startsWith("J'ai retrouvé ces éléments dans MARVIN BRAIN :")){const evidence=retrieveKnowledge(prev.text);if(evidence.length){msg.text=reasonWithKnowledge(prev.text,evidence);repaired++}}}}if(repaired)await save();if(knowledgeDirty)await save();if(!data.endpoint&&location.hostname.endsWith(".vercel.app"))data.endpoint=location.origin+"/api";$("endpoint").value=data.endpoint||"";$("localOnly").checked=data.localOnly;render();renderKnowledge();renderVideoProjects();resumeVideoTasks()}
-async function save(updateView=true){let d;try{d=await openDB();const snapshot={...data};delete snapshot.knowledge;const stores=knowledgeDirty?["state","knowledge"]:["state"];await new Promise((ok,no)=>{const t=d.transaction(stores,"readwrite");t.oncomplete=ok;t.onerror=()=>no(t.error||new Error("Échec de la transaction IndexedDB"));t.onabort=()=>no(t.error||new Error("Transaction IndexedDB interrompue"));try{t.objectStore("state").put(snapshot,"main");if(knowledgeDirty){const store=t.objectStore("knowledge");store.clear();for(const item of data.knowledge||[])store.put(item)}}catch(error){try{t.abort()}catch{}no(error)}});knowledgeDirty=false;if(updateView)render();return true}catch(e){console.error("Échec de sauvegarde MARVIN :",e);alert("Erreur de sauvegarde : "+(e?.message||"stockage indisponible"));return false}finally{if(d)d.close()}}
-async function replaceStoredData(next){
+async function save(updateView=true,replaceKnowledge){let d;try{d=await openDB();const snapshot={...data};delete snapshot.knowledge;const writeKnowledge=replaceKnowledge??knowledgeDirty,stores=writeKnowledge?["state","knowledge"]:["state"];await new Promise((ok,no)=>{const t=d.transaction(stores,"readwrite");t.oncomplete=ok;t.onerror=()=>no(t.error||new Error("Échec de la transaction IndexedDB"));t.onabort=()=>no(t.error||new Error("Transaction IndexedDB interrompue"));try{t.objectStore("state").put(snapshot,"main");if(writeKnowledge){const store=t.objectStore("knowledge");store.clear();for(const item of data.knowledge||[])store.put(item)}}catch(error){try{t.abort()}catch{}no(error)}});if(writeKnowledge)knowledgeDirty=false;if(updateView)render();return true}catch(e){console.error("Échec de sauvegarde MARVIN :",e);alert("Erreur de sauvegarde : "+(e?.message||"stockage indisponible"));return false}finally{if(d)d.close()}}
+async function replaceStoredData(next,replaceKnowledge=true){
  const previous=data,previousDirty=knowledgeDirty;
- if(!Array.isArray(next.knowledge))throw Error("La bibliothèque documentaire de la sauvegarde est invalide.");
- const ids=new Set();
- for(const item of next.knowledge){
-  if(!item||typeof item!=="object"||Array.isArray(item)||!((typeof item.id==="string"&&item.id.length>0)||(typeof item.id==="number"&&Number.isFinite(item.id)))||ids.has(item.id))throw Error("La bibliothèque documentaire contient un identifiant invalide ou dupliqué.");
-  ids.add(item.id);
+ if(replaceKnowledge){
+  if(!Array.isArray(next.knowledge))throw Error("La bibliothèque documentaire de la sauvegarde est invalide.");
+  const ids=new Set();
+  for(const item of next.knowledge){
+   if(!item||typeof item!=="object"||Array.isArray(item)||!((typeof item.id==="string"&&item.id.length>0)||(typeof item.id==="number"&&Number.isFinite(item.id)))||ids.has(item.id))throw Error("La bibliothèque documentaire contient un identifiant invalide ou dupliqué.");
+   ids.add(item.id);
+  }
  }
- data=next;knowledgeDirty=true;
- if(!await save(false)){data=previous;knowledgeDirty=previousDirty;render();throw Error("Sauvegarde locale impossible. Les données précédentes restent conservées.")}
+ data=next;if(replaceKnowledge)knowledgeDirty=true;
+ if(!await save(false,replaceKnowledge)){data=previous;knowledgeDirty=previousDirty;render();throw Error("Sauvegarde locale impossible. Les données précédentes restent conservées.")}
  render();
 }
 
@@ -604,7 +606,7 @@ $("clearChat").onclick=async()=>{if(confirm("Effacer la conversation ?")){data.m
 $("saveEndpoint").onclick=async()=>{let u=$("endpoint").value.trim();if(u&&!/^https:\/\//i.test(u))return alert("Pour la sécurité, l'adresse du serveur doit commencer par https://");data.endpoint=u;await save();$("endpointStatus").textContent=u?"Adresse enregistrée. Aucun appel ne sera fait avant une question dans le chat.":"Mode local uniquement."};
 $("testEndpoint").onclick=async()=>{let u=$("endpoint").value.trim();if(!u)return $("endpointStatus").textContent="Ajoute d'abord une adresse HTTPS.";try{let r=await fetch(u.replace(/\/+$/,"")+"/health");$("endpointStatus").textContent="Le serveur a répondu à la requête de test (HTTP "+r.status+"). Cela ne garantit pas encore que /chat fonctionne."}catch(e){$("endpointStatus").textContent="Test impossible depuis le navigateur : "+e.message+". Vérifie HTTPS et CORS."}};
 $("export").onclick=()=>{let blob=new Blob([JSON.stringify({app:"MARVIN AI MAX",version:"1.2",exportedAt:new Date().toISOString(),data},null,2)],{type:"application/json"}),a=document.createElement("a");a.href=URL.createObjectURL(blob);a.download="MARVIN-AI-MAX-sauvegarde.json";a.click();URL.revokeObjectURL(a.href);$("backupMsg").textContent="Sauvegarde exportée."};
-$("import").onclick=()=>$("file").click();$("file").onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(!confirm("Importer cette sauvegarde va remplacer les données actuellement présentes sur cet appareil. As-tu déjà exporté une copie de tes données actuelles ? Continuer ?")){$("backupMsg").textContent="Import annulé. Tes données actuelles n’ont pas été modifiées.";return}let j=JSON.parse(await file.text()),d=j.data||j;if(!["memories","notes","projects","messages"].every(k=>Array.isArray(d[k])))throw Error();await replaceStoredData({...data,...d});renderKnowledge();renderVideoProjects();$("endpoint").value=data.endpoint||"";$("localOnly").checked=data.localOnly!==false;$("backupMsg").textContent="Sauvegarde importée."}catch{$("backupMsg").textContent="Fichier invalide ou import impossible. Les données existantes sont conservées."}finally{e.target.value=""}};
+$("import").onclick=()=>$("file").click();$("file").onchange=async e=>{try{let file=e.target.files[0];if(!file)return;if(!confirm("Importer cette sauvegarde va remplacer les données actuellement présentes sur cet appareil. As-tu déjà exporté une copie de tes données actuelles ? Continuer ?")){$("backupMsg").textContent="Import annulé. Tes données actuelles n’ont pas été modifiées.";return}let j=JSON.parse(await file.text()),d=j.data||j;if(!["memories","notes","projects","messages"].every(k=>Array.isArray(d[k])))throw Error();await replaceStoredData({...data,...d},Object.prototype.hasOwnProperty.call(d,"knowledge"));renderKnowledge();renderVideoProjects();$("endpoint").value=data.endpoint||"";$("localOnly").checked=data.localOnly!==false;$("backupMsg").textContent="Sauvegarde importée."}catch{$("backupMsg").textContent="Fichier invalide ou import impossible. Les données existantes sont conservées."}finally{e.target.value=""}};
 $("memoryMatrixExport").onclick=async()=>{
  const button=$("memoryMatrixExport"),status=$("memoryMatrixStatus"),coverFile=$("memoryMatrixCover").files?.[0];button.disabled=true;
  try{
@@ -639,7 +641,7 @@ $("memoryMatrixFile").onchange=async event=>{
    context.drawImage(bitmap,0,0);const pixels=context.getImageData(0,0,bitmap.width,bitmap.height).data;
    const matrix=await import("./memory-matrix.js"),restored=await matrix.decodeMemoryPixels(pixels,bitmap.width,bitmap.height);
    if(!confirm("Image vérifiée. Remplacer les données actuelles de MARVIN ? Fais une sauvegarde avant de continuer.")){status.textContent="Restauration annulée.";return}
-   await replaceStoredData({...data,...restored});
+   await replaceStoredData({...data,...restored},Object.prototype.hasOwnProperty.call(restored,"knowledge"));
    renderKnowledge();renderVideoProjects();$("endpoint").value=data.endpoint||"";$("localOnly").checked=data.localOnly!==false;
    status.textContent="Restauration terminée. Intégrité vérifiée.";
   }finally{bitmap.close?.()}

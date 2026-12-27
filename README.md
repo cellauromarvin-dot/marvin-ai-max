@@ -68,7 +68,7 @@ Les connaissances documentaires sont désormais migrées vers un magasin Indexed
 
 Limite actuelle : l'application charge encore les fragments documentaires en mémoire vive pour ses écrans et outils existants. La capacité reste donc limitée par le quota de stockage et la mémoire du navigateur/appareil ; ce n'est pas une mémoire infinie ni encore une architecture serveur distribuée. La prochaine étape sera la consultation paginée et la recherche directement dans le magasin, sans charger toute la bibliothèque.
 
-L'import JSON, la restauration Memory Matrix et l'effacement local mettent à jour l'état principal et la bibliothèque documentaire dans une seule transaction IndexedDB. Une sauvegarde ancienne sans champ `knowledge` laisse la bibliothèque existante intacte ; un tableau vide la remplace par une bibliothèque vide. Un identifiant documentaire manquant ou dupliqué fait refuser la restauration avant toute écriture.
+L'import JSON et la restauration Memory Matrix mettent à jour l'état principal et, si la sauvegarde contient le champ `knowledge`, la bibliothèque documentaire dans une seule transaction IndexedDB. L'effacement local vide les deux. Une sauvegarde ancienne sans champ `knowledge` ne réécrit pas le magasin documentaire, même si un autre onglet a modifié la bibliothèque depuis le chargement de celui-ci ; un tableau vide la remplace par une bibliothèque vide. Un identifiant documentaire manquant ou dupliqué fait refuser la restauration avant toute écriture.
 
 ### Sauvegarde Memory Matrix en image
 

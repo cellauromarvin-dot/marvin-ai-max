@@ -15,13 +15,14 @@ const importHandler = part('$("import").onclick=', '\n$("memoryMatrixExport").on
 const eraseHandler = html.split('\n').find(line=>line.startsWith('$("erase").onclick='));
 const matrixHandler = part('$("memoryMatrixFile").onchange=', '\n$("erase").onclick=');
 
-function harness({ fail = false, restored = undefined } = {}) {
+function harness({ fail = false, restored = undefined, sharedDisk = {} } = {}) {
   const old = {
     memories: [{id:"memory-old"}], notes: [], projects: [], messages: [],
     knowledge: [{id:"old", title:"Old"}], videoProjects: [], agents: [],
     endpoint: "", localOnly: true, agentLessons: [], agentDebates: []
   };
-  let disk = structuredClone(old), attemptedStores = [];
+  if (!sharedDisk.value) sharedDisk.value = structuredClone(old);
+  const attemptedStores = [];
   const dom = new Map(), element = id => {
     if (!dom.has(id)) dom.set(id, { textContent:"", value:"", checked:false,
       click(){}, files:[], getContext(){return {drawImage(){}, getImageData(){return {data:[]}}}} });
@@ -30,7 +31,7 @@ function harness({ fail = false, restored = undefined } = {}) {
   // Staged writes model the transaction boundary: abort discards the queued clear/put.
   const db = { close(){}, transaction(stores) {
     attemptedStores.push([...stores]);
-    let draft = structuredClone(disk), aborted = false;
+    let draft = structuredClone(sharedDisk.value), aborted = false;
     const tx = {
       objectStore(name) {
         assert.ok(stores.includes(name), "write store must be declared in transaction");
@@ -44,10 +45,10 @@ function harness({ fail = false, restored = undefined } = {}) {
       },
       abort(){ aborted = true; queueMicrotask(() => tx.onabort?.()); }
     };
-    queueMicrotask(() => { if (!aborted) { disk=draft; tx.oncomplete?.(); } });
+    queueMicrotask(() => { if (!aborted) { sharedDisk.value=draft; tx.oncomplete?.(); } });
     return tx;
   }};
-  const context = vm.createContext({ initial:structuredClone(old), openDB:async()=>db,
+  const context = vm.createContext({ initial:structuredClone(sharedDisk.value), openDB:async()=>db,
     render(){}, renderKnowledge(){}, renderVideoProjects(){}, alert(){},
     confirm:()=>true, console:{error(){}}, $:element, decodedBackup:restored,
     document:{createElement:()=>element("canvas")},
@@ -56,7 +57,7 @@ function harness({ fail = false, restored = undefined } = {}) {
   vm.runInContext(
     "let data=initial,knowledgeDirty=false;\n"+storageFunctions+"\n"+importHandler+"\n"+eraseHandler+"\n"+
     matrixHandler.replace('await import("./memory-matrix.js")','({decodeMemoryPixels:async()=>decodedBackup})'), context);
-  return { old, disk:()=>disk, data:()=>vm.runInContext("data",context),
+  return { old, disk:()=>sharedDisk.value, data:()=>vm.runInContext("data",context),
     dirty:()=>vm.runInContext("knowledgeDirty",context), attemptedStores,
     dom:element,
     async importJSON(next) { await element("file").onchange({target:{files:[{text:async()=>JSON.stringify({data:next})}], value:"file"}}) },
@@ -115,6 +116,7 @@ test("older backups without a knowledge field retain the existing library", asyn
   const {knowledge, ...older} = backup;
   await h.importJSON(older);
   assert.deepEqual(h.disk().knowledge, h.old.knowledge);
+  assert.deepEqual(h.attemptedStores.at(-1), ["state"]);
   assert.match(h.dom("backupMsg").textContent, /importée/i);
 });
 
@@ -130,3 +132,25 @@ test("an explicitly empty knowledge library replaces the old one", async () => {
   assert.match(h.dom("backupMsg").textContent, /importée/i);
 });
 
+// Each harness is an independently loaded tab with its own in-memory snapshot.
+// Both share the same staged IndexedDB backing store.
+for (const format of ["JSON","PNG"]) {
+  test(`legacy ${format} import from a stale tab leaves the other tab's additions and deletions intact`, async () => {
+    const {knowledge, ...older} = backup;
+    const sharedDisk = {};
+    const stale = harness({sharedDisk, restored:older});
+    const current = harness({sharedDisk});
+    await current.importJSON({...backup, knowledge:[{id:"another-tab", title:"Collected after stale tab opened"}]});
+    assert.deepEqual(stale.data().knowledge, stale.old.knowledge);
+    if (format === "JSON") {
+      await stale.importJSON(older);
+      assert.match(stale.dom("backupMsg").textContent, /importée/i);
+    } else {
+      await stale.importPNG();
+      assert.match(stale.dom("memoryMatrixStatus").textContent, /terminée/i);
+    }
+    assert.deepEqual(stale.attemptedStores.at(-1), ["state"]);
+    assert.deepEqual(current.disk().knowledge, [{id:"another-tab", title:"Collected after stale tab opened"}]);
+    assert.deepEqual(current.disk().memories, older.memories);
+  });
+}
