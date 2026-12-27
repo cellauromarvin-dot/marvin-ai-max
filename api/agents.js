@@ -108,7 +108,10 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       report,
-      roles: 8,
+      // Keep agent count distinct from the total number of model calls.
+      roles: discoveries.length,
+      agentCount: discoveries.length,
+      calls: roles.length + 2,
       agents: discoveries.map(item => item.name),
       rounds: 3,
       reviewRequired: true,
