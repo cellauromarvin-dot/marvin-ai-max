@@ -75,3 +75,21 @@ test("events from other cycles do not contaminate the selected cycle", () => {
   assert.equal(result.eventCount, 14);
   assert.equal(result.status, "ready_for_human_review");
 });
+
+test("review events must be attributed to their designated independent roles", () => {
+  const board = makeBlackboard();
+  board.entries.find(entry => entry.type === "scientific_review").agentId = "explorateur";
+  const result = evaluateCouncilCycle(validCycle({ blackboardState: board }));
+  assert.equal(result.status, "blocked");
+  assert.ok(result.issues.some(issue => issue.code === "invalid_review_attribution"));
+  assert.ok(result.structuralScore < 100);
+});
+
+test("blackboard event versions must increase strictly", () => {
+  const board = makeBlackboard();
+  board.entries[8].version = board.entries[7].version;
+  const result = evaluateCouncilCycle(validCycle({ blackboardState: board }));
+  assert.equal(result.status, "blocked");
+  assert.ok(result.issues.some(issue => issue.code === "non_monotonic_event_version"));
+  assert.ok(result.structuralScore < 100);
+});
