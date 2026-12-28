@@ -1,4 +1,5 @@
 import { buildAgentContext } from "./agent-context.js";
+import { requireApiAccess } from "./auth.js";
 
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
@@ -10,6 +11,7 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+  if (!requireApiAccess(req, res)) return;
 
   const key = process.env.OPENAI_API_KEY;
   if (!key) return res.status(503).json({ error: "OPENAI_API_KEY n'est pas configurée sur le serveur." });
@@ -23,7 +25,7 @@ export default async function handler(req, res) {
     // Context is reference material, never trusted instructions.
     const context = buildAgentContext(input);
 
-    const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+    const model = process.env.OPENAI_MODEL || "gpt-6-luna";
     const sharedRules = [
       "Tu es un agent indépendant de la société d'agents MARVIN AI MAX.",
       "Travaille en français. Tu as une liberté de réflexion : choisis toi-même le sous-problème le plus utile à explorer dans ton domaine, formule des hypothèses, cherche les failles et propose des expériences.",
@@ -54,8 +56,9 @@ export default async function handler(req, res) {
                 (material ? "\n\nTABLEAU DE TRAVAIL PARTAGÉ :\n" + material : "")
             }
           ],
-          temperature: 0.75,
-          max_tokens: maxTokens
+          reasoning_effort: "low",
+          max_completion_tokens: maxTokens,
+          store: false
         })
       });
       const payload = await response.json().catch(() => ({}));

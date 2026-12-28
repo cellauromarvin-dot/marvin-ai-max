@@ -1,3 +1,5 @@
+import { requireApiAccess } from "./auth.js";
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const allowedOrigins = new Set(["https://marvin-ai-max.vercel.app", "https://cellauromarvin-dot.github.io"]);
@@ -8,6 +10,7 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+  if (!requireApiAccess(req, res)) return;
   if (!process.env.OPENAI_API_KEY) return res.status(503).json({ error: "OPENAI_API_KEY n'est pas configurée sur le serveur." });
 
   try {
@@ -68,10 +71,11 @@ export default async function handler(req, res) {
         "Content-Type": "application/json"
       },
       body: JSON.stringify({
-        model: process.env.OPENAI_MODEL || "gpt-4.1-mini",
+        model: process.env.OPENAI_MODEL || "gpt-6-luna",
         messages,
-        temperature: 0.5,
-        max_tokens: 1600
+        reasoning_effort: "low",
+        max_completion_tokens: 1600,
+        store: false
       })
     });
 

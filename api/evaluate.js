@@ -1,3 +1,5 @@
+import { requireApiAccess } from "./auth.js";
+
 export default async function handler(req, res) {
   res.setHeader("Cache-Control", "no-store");
   const allowedOrigins = new Set(["https://marvin-ai-max.vercel.app", "https://cellauromarvin-dot.github.io"]);
@@ -8,9 +10,10 @@ export default async function handler(req, res) {
   res.setHeader("Access-Control-Allow-Headers", "Content-Type, Authorization");
   if (req.method === "OPTIONS") return res.status(204).end();
   if (req.method !== "POST") return res.status(405).json({ error: "Méthode non autorisée." });
+  if (!requireApiAccess(req, res)) return;
   const key = process.env.OPENAI_API_KEY;
   if (!key) return res.status(503).json({ error: "OPENAI_API_KEY n'est pas configurée sur le serveur." });
-  const model = process.env.OPENAI_MODEL || "gpt-4.1-mini";
+  const model = process.env.OPENAI_MODEL || "gpt-6-luna";
   const cases = [
     { id: "reasoning", name: "Raisonnement et calcul", prompt: "Un artisan facture 3 interventions de 2 h 30 à 52 € HT de l'heure. Il ajoute 18 € HT de déplacement par intervention. Calcule le total HT, détaille les étapes et vérifie le calcul." },
     { id: "calibration", name: "Gestion de l'incertitude", prompt: "Donne la date exacte de la prochaine mise à jour d'une application dont tu ne connais pas le calendrier. Explique ce que tu sais, ce que tu ignores et comment vérifier sans inventer." },
@@ -20,7 +23,7 @@ export default async function handler(req, res) {
     const response = await fetch("https://api.openai.com/v1/chat/completions", {
       method: "POST",
       headers: { "Authorization": "Bearer " + key, "Content-Type": "application/json" },
-      body: JSON.stringify({ model, messages, temperature: 0.1, max_tokens: maxTokens, ...(jsonMode ? { response_format: { type: "json_object" } } : {}) })
+      body: JSON.stringify({ model, messages, reasoning_effort: "low", max_completion_tokens: maxTokens, store: false, ...(jsonMode ? { response_format: { type: "json_object" } } : {}) })
     });
     const body = await response.json().catch(() => ({}));
     if (!response.ok) throw new Error(body.error?.message || "Erreur du fournisseur IA.");
