@@ -61,9 +61,16 @@ export function evaluateCouncilCycle({
   if (entries.length !== 14) addIssue("blackboard_event_total", "Un cycle complet doit tracer 14 événements.");
 
   const initialEvents = entries.filter(entry => entry.type === "initial");
+  const scientificEvents = entries.filter(entry => entry.type === "scientific_review");
+  const reliabilityEvents = entries.filter(entry => entry.type === "reliability_review");
   const revisionEvents = entries.filter(entry => entry.type === "revision");
   if (!hasOnePerAgent(initialEvents)) addIssue("blackboard_initial_coverage", "Le journal doit tracer une contribution initiale par agent.");
   if (!hasOnePerAgent(revisionEvents)) addIssue("blackboard_revision_coverage", "Le journal doit tracer une révision par agent.");
+  const reviewerAttributionValid = scientificEvents.length === 1 &&
+    scientificEvents[0].agentId === "scientifique" &&
+    reliabilityEvents.length === 1 && reliabilityEvents[0].agentId === "fiabilite";
+  if (!reviewerAttributionValid)
+    addIssue("invalid_review_attribution", "Les revues doivent être attribuées au Scientifique et au Gardien de la fiabilité.");
 
   const initialIds = new Map(initialEvents.map(entry => [entry.agentId, entry.id]));
   for (const revision of revisionEvents) {
@@ -72,12 +79,21 @@ export function evaluateCouncilCycle({
   }
 
   const seenIds = new Set();
+  let previousVersion = 0;
+  let versionsMonotonic = true;
   for (let index = 0; index < entries.length; index += 1) {
     const entry = entries[index];
     if (!entry?.id || seenIds.has(entry.id)) addIssue("duplicate_or_missing_event_id", "Identifiant d'événement absent ou dupliqué.");
     seenIds.add(entry?.id);
-    if (!Number.isSafeInteger(entry?.version) || entry.version < 1)
+    if (!Number.isSafeInteger(entry?.version) || entry.version < 1) {
       addIssue("invalid_event_version", "Version d'événement invalide.");
+      versionsMonotonic = false;
+    } else if (entry.version <= previousVersion) {
+      addIssue("non_monotonic_event_version", "Les versions du journal doivent être strictement croissantes.");
+      versionsMonotonic = false;
+    } else {
+      previousVersion = entry.version;
+    }
     if (index > 0 && entry.previousEntryId !== entries[index - 1].id)
       addIssue("broken_event_chain", "Le lien vers l'événement précédent est rompu.");
     if (entry.verificationStatus !== "unverified")
@@ -94,6 +110,7 @@ export function evaluateCouncilCycle({
     Boolean(String(scientificReview?.knowledge || "").trim()),
     Boolean(String(reliabilityReview?.knowledge || "").trim()), planValid,
     entries.length === 14, hasOnePerAgent(initialEvents) && hasOnePerAgent(revisionEvents),
+    reviewerAttributionValid, versionsMonotonic,
     !issues.some(issue => issue.code.startsWith("broken_") || issue.code.startsWith("unsafe_"))
   ];
   const passedChecks = checks.filter(Boolean).length;
