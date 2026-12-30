@@ -115,3 +115,23 @@ test("refuses to append when a retained entry already has the maximum safe versi
   assert.equal(original.entries.length, 1);
   assert.equal(original.entries[0].version, Number.MAX_SAFE_INTEGER);
 });
+
+
+test("rejects restored entries with missing, unsafe, duplicate or decreasing versions", () => {
+  const malformedStates = [
+    { version: 0, entries: [{ id: "missing", cycleId: "c" }] },
+    { version: 0, entries: [{ id: "unsafe", version: Number.MAX_SAFE_INTEGER + 1 }] },
+    { version: 9, entries: [{ id: "duplicate-a", version: 4 }, { id: "duplicate-b", version: 4 }] },
+    { version: 9, entries: [{ id: "decreasing-a", version: 5 }, { id: "decreasing-b", version: 3 }] }
+  ];
+  for (const original of malformedStates) {
+    const snapshot = structuredClone(original);
+    assert.throws(
+      () => appendBlackboardEntry(original, {
+        cycleId: "invalid-restore", type: "initial", agentId: "gardien", content: "Refuser l'historique ambigu."
+      }),
+      /Historique du tableau noir invalide/
+    );
+    assert.deepEqual(original, snapshot);
+  }
+});
