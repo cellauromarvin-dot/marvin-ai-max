@@ -93,3 +93,23 @@ test("missing or duplicate event identifiers block the cycle and lower the struc
   assert.ok(result.issues.some(issue => issue.code === "duplicate_or_missing_event_id"));
   assert.ok(result.structuralScore < 100);
 });
+
+test("malformed role collection is blocked without throwing", () => {
+  const result = evaluateCouncilCycle(validCycle({ roles: null }));
+  assert.equal(result.status, "blocked");
+  assert.ok(result.issues.some(issue => issue.code === "invalid_roles_input"));
+  assert.ok(result.structuralScore < 100);
+});
+
+test("malformed board collections are blocked without throwing", () => {
+  const result = evaluateCouncilCycle(validCycle({ initialBoard: {}, revisedBoard: null }));
+  assert.equal(result.status, "blocked");
+  assert.ok(result.issues.some(issue => issue.code === "invalid_initial_board_input"));
+  assert.ok(result.issues.some(issue => issue.code === "invalid_revised_board_input"));
+});
+
+test("malformed debate plan is blocked without throwing", () => {
+  const result = evaluateCouncilCycle(validCycle({ debatePlan: "not-an-array" }));
+  assert.equal(result.status, "blocked");
+  assert.ok(result.issues.some(issue => issue.code === "invalid_debate_plan_input"));
+});
