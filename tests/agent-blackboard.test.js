@@ -101,3 +101,17 @@ test("refuses to append when the version counter would exceed the safe integer r
   assert.equal(restored.version, Number.MAX_SAFE_INTEGER);
   assert.equal(restored.entries.length, 0);
 });
+
+test("refuses to append when a retained entry already has the maximum safe version", () => {
+  const original = {
+    version: 1,
+    entries: [{ id: "older:vmax", version: Number.MAX_SAFE_INTEGER }]
+  };
+  assert.throws(() => appendBlackboardEntry(original, {
+    cycleId: "overflow-from-entry", type: "initial", agentId: "gardien",
+    content: "Le compteur dérivé ne doit pas dépasser la précision sûre."
+  }), /Version du tableau noir hors limite/);
+  assert.equal(original.version, 1);
+  assert.equal(original.entries.length, 1);
+  assert.equal(original.entries[0].version, Number.MAX_SAFE_INTEGER);
+});
