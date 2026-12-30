@@ -94,7 +94,8 @@ export function evaluateCouncilCycle({
     Boolean(String(scientificReview?.knowledge || "").trim()),
     Boolean(String(reliabilityReview?.knowledge || "").trim()), planValid,
     entries.length === 14, hasOnePerAgent(initialEvents) && hasOnePerAgent(revisionEvents),
-    !issues.some(issue => issue.code.startsWith("broken_") || issue.code.startsWith("unsafe_"))
+    !issues.some(issue => issue.code.startsWith("broken_") || issue.code.startsWith("unsafe_")),
+    issues.length === 0
   ];
   const passedChecks = checks.filter(Boolean).length;
   return {

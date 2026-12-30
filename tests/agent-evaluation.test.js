@@ -75,3 +75,21 @@ test("events from other cycles do not contaminate the selected cycle", () => {
   assert.equal(result.eventCount, 14);
   assert.equal(result.status, "ready_for_human_review");
 });
+
+test("invalid event versions block the cycle and lower the structural score", () => {
+  const board = makeBlackboard();
+  board.entries[0].version = 0;
+  const result = evaluateCouncilCycle(validCycle({ blackboardState: board }));
+  assert.equal(result.status, "blocked");
+  assert.ok(result.issues.some(issue => issue.code === "invalid_event_version"));
+  assert.ok(result.structuralScore < 100);
+});
+
+test("missing or duplicate event identifiers block the cycle and lower the structural score", () => {
+  const board = makeBlackboard();
+  board.entries[0].id = "";
+  const result = evaluateCouncilCycle(validCycle({ blackboardState: board }));
+  assert.equal(result.status, "blocked");
+  assert.ok(result.issues.some(issue => issue.code === "duplicate_or_missing_event_id"));
+  assert.ok(result.structuralScore < 100);
+});
