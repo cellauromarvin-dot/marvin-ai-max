@@ -27,14 +27,23 @@ export function evaluateCouncilCycle({
   const addIssue = (code, detail) => issues.push({ code, detail });
   if (!String(cycleId || "").trim()) addIssue("missing_cycle_id", "Identifiant de cycle absent.");
 
-  const roleIds = roles.map(role => String(role?.id || ""));
+  const roleList = Array.isArray(roles) ? roles : [];
+  const initialEntries = Array.isArray(initialBoard) ? initialBoard : [];
+  const revisedEntries = Array.isArray(revisedBoard) ? revisedBoard : [];
+  const debateEntries = Array.isArray(debatePlan) ? debatePlan : [];
+  if (!Array.isArray(roles)) addIssue("invalid_roles_input", "La liste des rôles doit être un tableau.");
+  if (!Array.isArray(initialBoard)) addIssue("invalid_initial_board_input", "Le tableau initial doit être un tableau.");
+  if (!Array.isArray(revisedBoard)) addIssue("invalid_revised_board_input", "Le tableau révisé doit être un tableau.");
+  if (!Array.isArray(debatePlan)) addIssue("invalid_debate_plan_input", "Le plan de débat doit être un tableau.");
+
+  const roleIds = roleList.map(role => String(role?.id || ""));
   const roleSetValid = roleIds.length === 6 && new Set(roleIds).size === 6 &&
     REQUIRED_AGENT_IDS.every(id => roleIds.includes(id));
   if (!roleSetValid) addIssue("invalid_role_roster", "Les six rôles attendus doivent être présents exactement une fois.");
 
-  if (!hasOnePerAgent(initialBoard) || initialBoard.some(item => !String(item?.knowledge || "").trim()))
+  if (!hasOnePerAgent(initialEntries) || initialEntries.some(item => !String(item?.knowledge || "").trim()))
     addIssue("incomplete_initial_board", "Le tableau initial doit contenir une contribution non vide par agent.");
-  if (!hasOnePerAgent(revisedBoard) || revisedBoard.some(item => !String(item?.knowledge || "").trim()))
+  if (!hasOnePerAgent(revisedEntries) || revisedEntries.some(item => !String(item?.knowledge || "").trim()))
     addIssue("incomplete_revised_board", "Le tableau révisé doit contenir une contribution non vide par agent.");
 
   if (!String(scientificReview?.knowledge || "").trim())
@@ -42,8 +51,8 @@ export function evaluateCouncilCycle({
   if (!String(reliabilityReview?.knowledge || "").trim())
     addIssue("missing_reliability_review", "La revue fiabilité est absente ou vide.");
 
-  const planValid = debatePlan.length === 6 && REQUIRED_AGENT_IDS.every(agentId => {
-    const turns = debatePlan.filter(turn => turn?.agentId === agentId);
+  const planValid = debateEntries.length === 6 && REQUIRED_AGENT_IDS.every(agentId => {
+    const turns = debateEntries.filter(turn => turn?.agentId === agentId);
     if (turns.length !== 1) return false;
     const peers = turns[0].peerIds;
     return Array.isArray(peers) && peers.length === 5 && new Set(peers).size === 5 &&
@@ -89,8 +98,8 @@ export function evaluateCouncilCycle({
 
   const checks = [
     Boolean(String(cycleId || "").trim()), roleSetValid,
-    hasOnePerAgent(initialBoard) && initialBoard.every(item => String(item?.knowledge || "").trim()),
-    hasOnePerAgent(revisedBoard) && revisedBoard.every(item => String(item?.knowledge || "").trim()),
+    hasOnePerAgent(initialEntries) && initialEntries.every(item => String(item?.knowledge || "").trim()),
+    hasOnePerAgent(revisedEntries) && revisedEntries.every(item => String(item?.knowledge || "").trim()),
     Boolean(String(scientificReview?.knowledge || "").trim()),
     Boolean(String(reliabilityReview?.knowledge || "").trim()), planValid,
     entries.length === 14, hasOnePerAgent(initialEvents) && hasOnePerAgent(revisionEvents),
