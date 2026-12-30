@@ -17,10 +17,16 @@ function cleanSourceRefs(value) {
 
 export function createBlackboardState(value = {}) {
   const entries = Array.isArray(value?.entries) ? value.entries.slice() : [];
-  const observedVersion = entries.reduce((max, entry) =>
-    Math.max(max, Number.isSafeInteger(entry?.version) ? entry.version : 0), 0);
-  const suppliedVersion = Number.isSafeInteger(value?.version) ? value.version : 0;
-  return { version: Math.max(observedVersion, suppliedVersion), entries };
+  let previousVersion = 0;
+  for (const entry of entries) {
+    if (!entry || typeof entry !== "object" || Array.isArray(entry) ||
+        !Number.isSafeInteger(entry.version) || entry.version <= previousVersion) {
+      throw new Error("Historique du tableau noir invalide : versions absentes, non sûres ou non croissantes.");
+    }
+    previousVersion = entry.version;
+  }
+  const suppliedVersion = Number.isSafeInteger(value?.version) && value.version >= 0 ? value.version : 0;
+  return { version: Math.max(previousVersion, suppliedVersion), entries };
 }
 
 /**
@@ -36,6 +42,10 @@ export function appendBlackboardEntry(state, input = {}) {
     ? input.type : "";
   if (!cycleId || !agentId || !content || !type) {
     throw new Error("Entrée de tableau noir incomplète.");
+  }
+  // Keep the journal's monotonic version counter within JavaScript's safe integer range.
+  if (!Number.isSafeInteger(current.version) || current.version >= Number.MAX_SAFE_INTEGER) {
+    throw new Error("Version du tableau noir hors limite.");
   }
   const version = current.version + 1;
   const previous = current.entries[current.entries.length - 1];
@@ -57,7 +67,7 @@ export function appendBlackboardEntry(state, input = {}) {
 }
 
 function taggedLines(entry, tag) {
-  const escaped = tag.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+  const escaped = tag.replace(/[.*+?^${}|[\]\\]/g, "\\$&");
   const pattern = new RegExp("^\\s*(?:[-*•]\\s*)?" + escaped + "\\s*:\\s*(.+)$", "i");
   return String(entry.content || "").split(/\r?\n/).flatMap((line, index) => {
     const match = line.match(pattern);
