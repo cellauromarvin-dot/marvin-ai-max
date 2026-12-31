@@ -63,6 +63,8 @@ test("arbitrates exact shared findings and separates isolated suggestions", asyn
   });
   assert.equal(result.consensus.length, 1);
   assert.equal(result.consensus[0].providers.length, 2);
+  assert.equal(result.consensus[0].agreement, "Convergence textuelle");
+  assert.equal(result.consensus[0].verificationStatus, "unverified");
   assert.equal(result.disagreements.length, 2);
   assert.ok(result.validations.length >= 3);
   assert.match(result.limits.join(" "), /pas une preuve/);
@@ -79,4 +81,17 @@ test("does not claim repository verification or invent results", async () => {
   assert.equal(result.consensus.length, 0);
   assert.equal(result.disagreements[0].severity, "high");
   assert.match(result.validations[0].evidence, /localiser le code/);
+});
+
+test("keeps every finding unverified even when both reviewers converge or cite checks", async () => {
+  const { arbitratePeerReviews } = await import("../ai-peer-review.js");
+  const result = arbitratePeerReviews({
+    task: "Review evidence handling",
+    geminiReply: "- Add a regression test for memory-matrix.js and verify the checksum path.",
+    claudeReply: "- Add a regression test for memory-matrix.js and verify the checksum path.\n- Check that imported evidence cannot become verified automatically."
+  });
+  const allFindings = [...result.consensus, ...result.disagreements];
+  assert.ok(allFindings.length > 0);
+  assert.ok(allFindings.every(item => item.verificationStatus === "unverified"));
+  assert.ok(allFindings.every(item => item.agreement !== "Consensus"));
 });
