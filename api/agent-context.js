@@ -9,7 +9,12 @@ export function buildAgentContext(input = {}) {
 
   function clean(value, depth = 0) {
     if (remaining <= 0) return undefined;
-    if (value === null || typeof value === "boolean" || typeof value === "number") return value;
+    if (value === null || typeof value === "boolean" || typeof value === "number") {
+      const cost = JSON.stringify(value).length;
+      if (cost > remaining) return undefined;
+      remaining -= cost;
+      return value;
+    }
     if (typeof value === "string") {
       const result = value.slice(0, Math.min(MAX_VALUE_CHARS, remaining));
       remaining -= result.length;
