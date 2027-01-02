@@ -25,6 +25,20 @@ test("bounds large strings, arrays, objects and serialized context", () => {
   assert.ok(context.projects[0].nested.note.length <= 800);
 });
 
+test("accounts for numeric and boolean primitives in the context budget", () => {
+  const groups = Object.fromEntries(Array.from({ length: 16 }, (_, group) => [
+    "group" + group,
+    Array.from({ length: 8 }, () => Object.fromEntries(
+      Array.from({ length: 16 }, (_, value) => ["value" + value, 1e100])
+    ))
+  ]));
+  const contextText = buildAgentContext({ projects: [groups] });
+  const context = JSON.parse(contextText);
+  assert.ok(contextText.length <= 7000);
+  assert.ok(context.projects.length > 0);
+  assert.ok(Object.keys(context.projects[0]).length > 0);
+});
+
 test("ignores unsupported values and prototype-sensitive keys", () => {
   const input = JSON.parse('{"projects":[{"safe":"yes","constructor":"bad","prototype":"bad","__proto__":"bad"}]}');
   const context = JSON.parse(buildAgentContext(input));
