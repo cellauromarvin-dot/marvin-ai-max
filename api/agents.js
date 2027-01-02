@@ -108,7 +108,8 @@ export default async function handler(req, res) {
 
     return res.status(200).json({
       report,
-      roles: 8,
+      roles: discoveries.length,
+      calls: discoveries.length + 2,
       agents: discoveries.map(item => item.name),
       rounds: 3,
       reviewRequired: true,
