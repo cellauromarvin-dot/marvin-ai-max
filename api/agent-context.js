@@ -16,18 +16,22 @@ export function buildAgentContext(input = {}) {
       return value;
     }
     if (typeof value === "string") {
-      const result = value.slice(0, Math.min(MAX_VALUE_CHARS, remaining));
-      remaining -= result.length;
+      const result = value.slice(0, Math.min(MAX_VALUE_CHARS, Math.max(0, remaining - 2)));
+      remaining -= result.length + 2;
       return result;
     }
     if (depth >= 4) return undefined;
 
     if (Array.isArray(value)) {
       const result = [];
+      remaining -= 2;
       for (const item of value.slice(0, MAX_ARRAY_ITEMS)) {
         if (remaining <= 0) break;
         const safe = clean(item, depth + 1);
-        if (safe !== undefined) result.push(safe);
+        if (safe !== undefined) {
+          if (result.length) remaining -= 1;
+          result.push(safe);
+        }
       }
       return result;
     }
@@ -35,14 +39,20 @@ export function buildAgentContext(input = {}) {
     if (typeof value === "object") {
       const result = {};
       let count = 0;
+      remaining -= 2;
       for (const key in value) {
         if (!Object.prototype.hasOwnProperty.call(value, key)) continue;
         if (count >= MAX_OBJECT_KEYS || remaining <= 0) break;
         if (key === "__proto__" || key === "prototype" || key === "constructor") continue;
         const safeKey = key.slice(0, 80);
-        remaining -= safeKey.length;
+        const keyCost = JSON.stringify(safeKey).length + 1;
+        if (keyCost > remaining) break;
+        remaining -= keyCost;
         const safeValue = clean(value[key], depth + 1);
-        if (safeValue !== undefined) result[safeKey] = safeValue;
+        if (safeValue !== undefined) {
+          if (count) remaining -= 1;
+          result[safeKey] = safeValue;
+        }
         count += 1;
       }
       return result;
