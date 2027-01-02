@@ -16,8 +16,15 @@ export function buildAgentContext(input = {}) {
       return value;
     }
     if (typeof value === "string") {
-      const result = value.slice(0, Math.min(MAX_VALUE_CHARS, Math.max(0, remaining - 2)));
-      remaining -= result.length + 2;
+      let low = 0;
+      let high = Math.min(value.length, MAX_VALUE_CHARS);
+      while (low < high) {
+        const middle = Math.ceil((low + high) / 2);
+        if (JSON.stringify(value.slice(0, middle)).length <= remaining) low = middle;
+        else high = middle - 1;
+      }
+      const result = value.slice(0, low);
+      remaining -= JSON.stringify(result).length;
       return result;
     }
     if (depth >= 4) return undefined;
